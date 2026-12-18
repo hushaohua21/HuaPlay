@@ -36,7 +36,7 @@ object BluetoothDiagnosticSnapshot {
 
     fun capture(context: Context): Snapshot {
         val apiLevel = Build.VERSION.SDK_INT
-        val manager = runCatching { context.getSystemService(BluetoothManager::class.java) }.getOrNull()
+        val manager = runCatching { context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager }.getOrNull()
         val hasBluetoothManager = manager != null
         val managerAdapter = runCatching { manager?.adapter }.getOrNull()
         val hasManagerAdapter = managerAdapter != null

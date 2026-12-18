@@ -53,7 +53,7 @@ object AirPlayInfoPlist {
         if (!config.disableAudioOutput) {
             info["audioLatencies"] = audioLatencies()
             info["audioFormats"] = audioFormats(config.entertainmentSampleRate, config.microphone, config.mainBufferedAudio, config.microphoneOpus,
-                config.speechWithout8And16Khz, config.callAtCallRate)
+                config.speechWithout8And16Khz, config.callAtCallRate, config.opusOutput)
         }
         info["extendedFeatures"] = listOf("vocoderInfo", "enhancedRequestCarUI")
         info["displays"] = displays
@@ -128,6 +128,7 @@ object AirPlayInfoPlist {
         microphoneOpus: Boolean = true,
         speechWithout8And16Khz: Boolean = false,
         callAtCallRate: Boolean = false,
+        opusOutput: Boolean = true,
     ): List<Map<String, Any?>> {
         fun format(type: Int, audioType: String, outputFormats: Int, inputFormats: Int? = null): Map<String, Any?> {
             val entry = linkedMapOf<String, Any?>(
@@ -145,7 +146,7 @@ object AirPlayInfoPlist {
         // PCM 8 kHz and 16 kHz, mono and stereo.
         val speech = if (speechWithout8And16Khz) pcm and 0x3c.inv() else pcm
         val pcmMono = 0x154 or (if (is48) 0x4000 else 0x400)
-        val opus = 0x70000000
+        val opus = if (opusOutput) 0x70000000 else 0
         val aacLc = if (is48) 0x800000 else 0x400000
         // Calls at their own rate: PCM mono at the vocoder rates (8, 16, 24, 32 kHz), no Opus and no 44.1/48 kHz.
         val telephonyOutput = if (callAtCallRate) 0x154 else pcmMono or opus

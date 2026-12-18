@@ -10,7 +10,8 @@
 
     <application
         android:allowBackup="false"
-        android:label="DiPlay map host"
+        android:icon="@mipmap/ic_huaplay"
+        android:label="HuaPlay Map Host"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
             android:name=".MainActivity"

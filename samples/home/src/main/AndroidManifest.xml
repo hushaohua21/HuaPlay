@@ -9,7 +9,8 @@
 
     <application
         android:allowBackup="false"
-        android:label="DiPlay Home"
+        android:icon="@mipmap/ic_huaplay"
+        android:label="HuaPlay Home"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
             android:name=".HomeActivity"

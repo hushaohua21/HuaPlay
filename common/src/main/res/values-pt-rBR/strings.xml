@@ -96,7 +96,7 @@
     <string name="safe_area_mapping_summary">Área segura: %1$d x %2$d em (%3$d, %4$d) de %5$d x %6$d</string>
     <string name="settings_android9_compat">As seguintes configurações não estão disponíveis e ficam ocultas no Android 9 (API 28):\n• Decodificador HEVC por software — a decodificação por hardware é usada no lugar.</string>
     <string name="settings_mfi_address_hint">O endereço deve começar com http:// ou https://. O token é opcional e enviado como bearer token de Authorization.</string>
-    <string name="app_name">DiPlay</string>
+    <string name="app_name">HuaPlay</string>
     <string name="language_section_title">Idioma</string>
     <string name="language_app_language">Idioma do app</string>
     <string name="language_system_default">Padrão do sistema</string>
@@ -106,7 +106,7 @@
     <string name="a_familiar_drive">Uma viagem familiar.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Uma conexão Wi-Fi Direct anterior ainda está ativa. Reinicie-a para conectar.</string>
     <string name="about">Sobre</string>
-    <string name="about_diplay">Sobre o DiPlay</string>
+    <string name="about_diplay">Sobre o HuaPlay</string>
     <string name="active">Ativo</string>
     <string name="advanced_audio_channel_mapping">Mapeamento avançado de canais de áudio</string>
     <string name="airplay_icon">Ícone do AirPlay</string>
@@ -134,7 +134,7 @@
     <string name="automatic_map_setup_adb">Configuração automática do mapa · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">A disponibilidade depende das configurações de inicialização da sua central.</string>
     <string name="back">Voltar</string>
-    <string name="back_to_diplay">Voltar ao DiPlay</string>
+    <string name="back_to_diplay">Voltar ao HuaPlay</string>
     <string name="band">Banda</string>
     <string name="bluetooth_settings">Configurações do Bluetooth</string>
     <string name="byd_navigation">Navegação BYD</string>
@@ -198,7 +198,6 @@
     <string name="default_placeholder_icon">Ícone de espaço reservado padrão</string>
     <string name="diagnostic_report_saved">Relatório de diagnóstico salvo</string>
     <string name="diagnostics">Diagnóstico</string>
-    <string name="diplay">DiPlay</string>
     <string name="discard_changes_and_exit_settings">Descartar mudanças e sair das configurações</string>
     <string name="disconnect">Desconectar</string>
     <string name="discovering_iphone">Procurando o iPhone</string>
@@ -261,7 +260,7 @@
     <string name="longest_height">Maior altura</string>
     <string name="looking_for_your_paired_iphone">Procurando o seu iPhone pareado…</string>
     <string name="made_possible_by_open_source">Possível graças ao código aberto</string>
-    <string name="make_diplay_feel_right_for_your_car">Deixe o DiPlay perfeito para o seu carro.</string>
+    <string name="make_diplay_feel_right_for_your_car">Deixe o HuaPlay perfeito para o seu carro.</string>
     <string name="manual_hotspot">Hotspot manual</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Modo manual: combine o tema do cluster aqui. O mapa não consegue seguir a visibilidade do cartão sem Acesso de uso.</string>
     <string name="manufacturer">Fabricante</string>

@@ -7,6 +7,31 @@ import org.junit.Test
 
 class BydHudRouteStateTest {
     @Test
+    fun `long route retires old turns but preserves recent and preloaded instructions`() {
+        val state = BydHudRouteState()
+        fun detail(index: Int, road: String) {
+            state.accept(BydHudRouteState.ROUTE_GUIDANCE_MANEUVER_UPDATE,
+                tlvs(tlv(1, index ushr 8, index), tlv(3, 2), tlv(4, *utf8z(road))))
+        }
+        fun select(index: Int): String? {
+            state.accept(BydHudRouteState.ROUTE_GUIDANCE_UPDATE, tlv(13, index ushr 8, index))
+            return state.currentApple()?.road
+        }
+        detail(5000, "Future")
+        repeat(2000) { i ->
+            detail(i, "Road $i")
+            assertEquals("Road $i", select(i))
+            if (i == 2) detail(1, "Reused")
+        }
+        assertEquals("Road 1998", select(1998))
+        assertEquals("Future", select(5000))
+        assertEquals("Reused", select(1))
+        assertNull(select(0))
+        state.clear()
+        assertNull(select(1998))
+    }
+
+    @Test
     fun `combines maneuver and route updates`() {
         val state = BydHudRouteState()
         state.accept(

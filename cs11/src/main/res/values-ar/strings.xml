@@ -1,0 +1,24 @@
+<resources>
+    <string name="usb_vpn_message">سيستخدم HuaPlay شبكة VPN للنظام لنقل بيانات IPv6 المحلية عبر USB. قد يحل ذلك محل اتصال VPN الحالي. ينتهي الاتصال عند قطع ارتباط الهاتف.</string>
+    <string name="usb_local_title">اتصال USB مباشر (تجريبي)</string>
+    <string name="usb_local_message">وصّل iPhone بكابل البيانات دون الحاجة إلى VPN للنظام. افتح قفل الهاتف واسمح بالوصول عبر USB وأكّد الثقة عند الطلب.</string>
+    <string name="usb_vpn_missing">تعذّر فتح شاشة إذن VPN في نظام السيارة، لذا لا يمكن بدء العرض عبر USB. جرّب الاتصال اللاسلكي.</string>
+    <string name="settings_open_after_boot">فتح HuaPlay تلقائيًا عند بدء تشغيل نظام السيارة</string>
+    <string name="checking_hardware">جارٍ التحقق من البلوتوث وWi-Fi وUSB وبرنامج فك ترميز الفيديو…</string>
+    <string name="quality_high_hint">يُطبّق عند الاتصال التالي. إذا تباطأت الصورة أو اسودّت الشاشة أو تقطعت الموسيقى، جرّب 1280×720 بمعدل 30 إطارًا في الثانية.</string>
+    <string name="quality_hd_hint">يُطبّق عند الاتصال التالي. جرّبه للملاحة مع الموسيقى في الرحلات الطويلة. إذا تباطأت الصورة، جرّب 1024×600 بمعدل 30 إطارًا في الثانية.</string>
+    <string name="voice_press">اضغط زر الصوت على المقود ثم اضغط هنا لربطه بـ Siri</string>
+    <string name="voice_bind">ربط Siri · رمز المفتاح %1$d / رمز المسح %2$d</string>
+    <string name="voice_bound">تم ربط Siri · رمز المفتاح %1$d / رمز المسح %2$d</string>
+    <string name="voice_reset">استعادة زر الصوت الافتراضي</string>
+    <string name="voice_unavailable">لا يمكن ربط هذا الزر، اضغط زر الصوت على المقود</string>
+    <string name="nav_preview">مثال للملاحة وفحص ألوان لوحة العدادات</string>
+    <string name="nav_sample_title">مثال للشاشة الوسطى فقط، لا يُرسل إلى لوحة العدادات</string>
+    <string name="nav_sample_distance">بعد %1$d متر</string>
+    <string name="nav_sample_details">المتبقي %1$.1f كم · حوالي %2$d دقيقة</string>
+    <string name="nav_color_missing">تعذرت قراءة واجهة الملاحة في لوحة العدادات لتحديد إمكانية تغيير الألوان.</string>
+    <string name="nav_color_stock">لم يتم العثور على واجهة للألوان، ستُستخدم ألوان السيارة الأصلية.</string>
+    <string name="nav_color_methods">عُثر على واجهات قد تتعلق بالألوان %1$s، لم تُختبر فعليًا بعد.</string>
+    <string name="nav_color_bitmap">يمكن إرسال صورة سهم، لكن لا نعرف إن كانت الألوان ستبقى كما هي.</string>
+    <string name="nav_close">إغلاق</string>
+</resources>

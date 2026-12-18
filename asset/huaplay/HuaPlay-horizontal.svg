@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 793 168" width="1586" height="336">
+  <title>HuaPlay</title>
+  <g transform="scale(.168)">
+    <rect width="1000" height="1000" rx="222" fill="#101A26"/>
+    <path fill="#F9FCFF" d="M362 210 H458 Q500 210 488 252 L350 746 Q338 790 292 790 H186 Q138 790 151 744 L284 268 Q300 210 362 210 Z"/>
+    <path fill="#00B399" d="M224 596 L379 428 L414 420 L383 596 Z"/>
+    <path fill="#28F2C7" fill-rule="evenodd" d="M340 596 L379 428 Q401 404 443 404 H608 L650 254 Q662 210 708 210 H814 Q862 210 849 256 L716 732 Q700 790 638 790 H542 Q500 790 512 748 L554 596 Z M476 448 Q476 428 494 438 L582 488 Q603 500 582 512 L494 562 Q476 572 476 552 Z"/>
+  </g>
+  <g transform="translate(219 33) skewX(-8)" fill="#101A26" fill-rule="evenodd">
+    <path d="M0 0 H23 V38 H61 V0 H84 V100 H61 V59 H23 V100 H0 Z"/>
+    <path d="M98 26 H120 V69 Q120 83 133 83 Q149 83 149 64 V26 H171 V100 H150 V90 Q142 102 125 102 Q98 102 98 72 Z"/>
+    <path id="a" d="M262 26 V100 H241 V91 Q233 102 217 102 C197 102 182 86 182 63 C182 40 197 24 217 24 Q232 24 241 35 V26 Z M204 63 C204 90 241 90 241 63 C241 36 204 36 204 63 Z"/>
+    <path d="M279 0 H322 C372 0 371 69 322 69 H302 V100 H279 Z M302 20 V49 H320 C342 49 342 20 320 20 Z"/>
+    <path d="M369 -3 H391 V100 H369 Z"/>
+    <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#a" x="220"/>
+    <path d="M490 26 H514 L530 74 L549 26 H572 L536 108 Q527 130 506 130 H495 V111 H505 Q514 111 518 100 Z"/>
+  </g>
+</svg>

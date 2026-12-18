@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
+import java.net.BindException
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -171,9 +172,11 @@ class CarPlayBonjour(
             "bonjourAddressMismatch=${addressMismatchCount.get()} connectProbes=${probeCount.get()} " +
             "connectProbe2xx=${successfulProbeCount.get()} lastProbe=${lastProbe.get()} " +
             "mdnsFamilies=$publishedFamilies"
-    private val multicastLock = (context.applicationContext ?: context)
-        .getSystemService(WifiManager::class.java)
-        .createMulticastLock("carplay-bonjour").apply { setReferenceCounted(false) }
+    private val multicastLock = (context.applicationContext ?: context).let { app ->
+        val wifi = if (Build.VERSION.SDK_INT >= 23) app.getSystemService(WifiManager::class.java)
+            else app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        requireNotNull(wifi).createMulticastLock("carplay-bonjour").apply { setReferenceCounted(false) }
+    }
 
     private var started = false
     @Volatile
@@ -275,7 +278,7 @@ class CarPlayBonjour(
             started = true
             try {
                 multicastLock.acquire()
-                if (useInterfaceMdns) {
+                if (useInterfaceMdns || Build.VERSION.SDK_INT < 21) {
                     requireNotNull(localAdvertisedAddress) {
                         "Interface mDNS requires a local advertised address"
                     }
@@ -288,7 +291,13 @@ class CarPlayBonjour(
                         } else {
                             InetAddress.getByAddress(hostName, address.address)
                         }
-                        val dns = JmDNS.create(mdnsAddress, hostName)
+                        val dns = if (Build.VERSION.SDK_INT in 19..20) {
+                            bindKitKatMdns(interfaceMdns.isNotEmpty()) { JmDNS.create(mdnsAddress, hostName) }
+                        } else JmDNS.create(mdnsAddress, hostName)
+                        if (dns == null) {
+                            Log.w(TAG, "Secondary mDNS bind failed on KitKat, keeping primary registry")
+                            break
+                        }
                         interfaceMdns.add(dns)
                         dns.addServiceListener("$CARPLAY_CONTROL_SERVICE_TYPE.local.", interfaceListener)
                         dns.registerService(ServiceInfo.create(
@@ -296,7 +305,7 @@ class CarPlayBonjour(
                             0, 0, CarPlayBonjourProtocol.airPlayTxtRecords(config, identity),
                         ))
                     }
-                    publishedFamilies = advertisedAddresses.joinToString(",") {
+                    publishedFamilies = advertisedAddresses.take(interfaceMdns.size).joinToString(",") {
                         if (it is Inet4Address) "IPv4" else "IPv6"
                     }
                 } else {
@@ -367,6 +376,7 @@ class CarPlayBonjour(
 
     @Suppress("DEPRECATION")
     private fun registerAirPlay() {
+        if (Build.VERSION.SDK_INT < 21) return
         val serviceInfo = NsdServiceInfo().apply {
             serviceName = config.deviceName
             serviceType = AIRPLAY_SERVICE_TYPE
@@ -401,7 +411,7 @@ class CarPlayBonjour(
 
     private fun runWorker() {
         while (!closed) {
-            if (useInterfaceMdns) {
+            if (useInterfaceMdns || Build.VERSION.SDK_INT < 21) {
                 try {
                     while (true) emit(discoveryEvents.poll() ?: break)
                     val (endpoint, address) = interfaceServices.poll(
@@ -433,6 +443,7 @@ class CarPlayBonjour(
     }
 
     private fun handleService(service: NsdServiceInfo) {
+        if (Build.VERSION.SDK_INT < 21) return
         val resolved = resolveWithRetry(service) ?: return
         val address = preferredAddress(resolved) ?: return
         val port = resolved.port
@@ -676,5 +687,30 @@ class CarPlayBonjour(
         const val MAX_STATUS_LINE_BYTES = 8 * 1024
         const val JOIN_TIMEOUT_MILLIS = 2_000L
         const val FAILURE_NONE = -1
+    }
+}
+
+
+/** A previous session can still be leaving UDP 5353. Never spin or tear down another app. */
+internal class MdnsBindFailure(error: IOException) : BindException("Could not bind mDNS UDP 5353") {
+    init { initCause(error) }
+}
+
+internal fun <T : Any> bindKitKatMdns(primaryReady: Boolean, pause: () -> Unit = { Thread.sleep(500) },
+    bind: () -> T): T? {
+    var retried = false
+    while (true) {
+        try {
+            return bind()
+        } catch (error: IOException) {
+            val binding = generateSequence<Throwable>(error) { it.cause }.take(6).any {
+                it is BindException || it.message?.contains("EADDRINUSE") == true
+            }
+            if (!binding) throw error
+            if (primaryReady) return null
+            if (retried) throw MdnsBindFailure(error)
+            retried = true
+            pause()
+        }
     }
 }

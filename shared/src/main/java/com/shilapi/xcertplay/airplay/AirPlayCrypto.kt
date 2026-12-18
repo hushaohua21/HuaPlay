@@ -44,10 +44,18 @@ object AirPlayCrypto {
         var implementation: String = cipher.provider.name
     }
 
+    // KitKat has no system ChaCha20-Poly1305. Use the app's provider only for media/airplay
+    // ciphers, without changing the system provider order or unrelated TLS connections.
+    @Volatile internal var chachaProvider: java.security.Provider? = null
+
     // ThreadLocal.withInitial needs API 26.
     private val platformState = object : ThreadLocal<PlatformChacha?>() {
         override fun initialValue(): PlatformChacha? =
-            PLATFORM_CHACHA_NAMES.firstNotNullOfOrNull { runCatching { Cipher.getInstance(it) }.getOrNull() }
+            PLATFORM_CHACHA_NAMES.firstNotNullOfOrNull { name ->
+                runCatching {
+                    chachaProvider?.let { Cipher.getInstance(name, it) } ?: Cipher.getInstance(name)
+                }.getOrNull()
+            }
                 ?.let(::PlatformChacha)
     }
 

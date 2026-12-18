@@ -31,6 +31,7 @@ class NcmUsbBridge internal constructor(
     private val claimedInterfaces: List<UsbInterface>,
     descriptorHostMac: ByteArray?,
     private val onDiagnostic: (String) -> Unit = {},
+    private val layout: NtbLayout? = null,
     nanoTime: () -> Long = System::nanoTime,
 ) : Closeable {
     private val descriptorMac = descriptorHostMac?.copyOf()
@@ -63,12 +64,12 @@ class NcmUsbBridge internal constructor(
     @Volatile private var bulkInBytes = 0L
     private var resyncReason: String? = null
     private var resyncSkipped = 0
-    private val readBuffer = ByteArray(READ_CHUNK_BYTES)
+    private val readBuffer = ByteArray(layout?.input ?: READ_CHUNK_BYTES)
     // Bulk IN uses one persistent async request: bulkTransfer() pins its byte[] in a JNI critical
     // section for the whole wait, which blocks ART's GC thread flip and, with it, every other USB
     // transfer (seen as ~0.8 s stalls of video and audio). A timed-out request stays queued, so no
     // data is lost between calls. This is the only requestWait() user on this connection.
-    private val directReadBuffer = ByteBuffer.allocateDirect(READ_CHUNK_BYTES)
+    private val directReadBuffer = ByteBuffer.allocateDirect(readBuffer.size)
     private var readRequest: UsbRequest? = null
     private var readQueued = false
     private val readQueuePolicy = UsbReadQueuePolicy.forCurrentPlatform()
@@ -113,7 +114,7 @@ class NcmUsbBridge internal constructor(
             checkOpenLocked()
             this.sequence.also { this.sequence = (this.sequence + 1) and 0xffff }
         }
-        val block = Ntb16Codec.build(frame, sequence)
+        val block = Ntb16Codec.build(frame, sequence, layout, outEndpoint.maxPacketSize)
         // bulkTransfer() pins `block` in a JNI critical section until it returns (see the read
         // path above). While the phone still NAKs this pipe, every frame waited out the full
         // timeout, and each USBMUX write of the iAP2 handshake finished only when one expired:
@@ -505,7 +506,7 @@ class NcmUsbBridge internal constructor(
         ): NcmUsbBridge {
             val claimed = ArrayList<UsbInterface>(2)
             try {
-                val descriptorHostMac = readNcmHostMac(connection, function.control.id)
+                val descriptorHostMac = readNcmHostMac(connection, function)
                 Log.i(
                     IphoneCarPlayConfiguration.TAG,
                     "ncm descriptor hostMac=${descriptorHostMac?.macString() ?: "unavailable"}",
@@ -517,7 +518,7 @@ class NcmUsbBridge internal constructor(
                 val firstClaimed = retryUsbSetup { connection.claimInterface(first, true) }
                 Log.i(
                     IphoneCarPlayConfiguration.TAG,
-                    "claim iface=${first.id}/${first.alternateSetting} class=${first.interfaceClass}" +
+                    "claim iface=${first.id}/${if (sameInterface) function.dataAlternate else function.controlAlternate} class=${first.interfaceClass}" +
                         " subclass=${first.interfaceSubclass} proto=${first.interfaceProtocol} ok=${firstClaimed != null}" +
                         " attempts=${firstClaimed ?: USB_SETUP_ATTEMPTS}",
                 )
@@ -531,7 +532,7 @@ class NcmUsbBridge internal constructor(
                     val dataClaimed = retryUsbSetup { connection.claimInterface(function.data, true) }
                     Log.i(
                         IphoneCarPlayConfiguration.TAG,
-                        "claim iface=${function.data.id}/${function.data.alternateSetting}" +
+                        "claim iface=${function.data.id}/${function.dataAlternate}" +
                             " class=${function.data.interfaceClass} ok=${dataClaimed != null}" +
                             " attempts=${dataClaimed ?: USB_SETUP_ATTEMPTS}",
                     )
@@ -542,10 +543,11 @@ class NcmUsbBridge internal constructor(
                     }
                     claimed.add(function.data)
                 }
-                val altSelected = retryUsbSetup { connection.setInterface(function.data) }
+                val negotiated = connection.prepareNcm(function, onDiagnostic)
+                val altSelected = if (negotiated != null) 1 else retryUsbSetup { connection.selectUsbInterface(function) }
                 Log.i(
                     IphoneCarPlayConfiguration.TAG,
-                    "setInterface iface=${function.data.id}/${function.data.alternateSetting} ok=${altSelected != null}" +
+                    "setInterface iface=${function.data.id}/${function.dataAlternate} ok=${altSelected != null}" +
                         " attempts=${altSelected ?: USB_SETUP_ATTEMPTS}",
                 )
                 if (altSelected == null) {
@@ -565,6 +567,7 @@ class NcmUsbBridge internal constructor(
                     claimed,
                     descriptorHostMac,
                     onDiagnostic,
+                    negotiated,
                 )
             } catch (error: Throwable) {
                 for (usbInterface in claimed.asReversed()) {
@@ -580,8 +583,9 @@ class NcmUsbBridge internal constructor(
             }
         }
 
-        private fun readNcmHostMac(connection: UsbDeviceConnection, controlInterfaceId: Int): ByteArray? {
-            val index = ethernetMacStringIndex(connection.rawDescriptors, controlInterfaceId) ?: return null
+        private fun readNcmHostMac(connection: UsbDeviceConnection, function: NcmFunctionDiscovery.NcmFunction): ByteArray? {
+            val index = function.macIndex ?: ethernetMacStringIndex(connection.rawDescriptors, function.control.id) ?: return null
+            if (index == 0) return null
             val buffer = ByteArray(256)
             val length = connection.controlTransfer(
                 UsbConstants.USB_DIR_IN or UsbConstants.USB_TYPE_STANDARD,
@@ -599,6 +603,7 @@ class NcmUsbBridge internal constructor(
             val hex = value.filter { it.digitToIntOrNull(16) != null }
             if (hex.length != 12) return null
             return ByteArray(6) { offset -> hex.substring(offset * 2, offset * 2 + 2).toInt(16).toByte() }
+                .takeIf { mac -> mac[0].toInt() and 1 == 0 && mac.any { it.toInt() != 0 } }
         }
 
         private fun ethernetMacStringIndex(raw: ByteArray, controlInterfaceId: Int): Int? {

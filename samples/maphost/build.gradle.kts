@@ -9,6 +9,9 @@ android {
         version = release(37)
     }
 
+    val mainSources: com.android.build.api.dsl.AndroidSourceSet = sourceSets.getByName("main")
+    mainSources.res.srcDir(rootProject.file("asset/huaplay/res"))
+
     defaultConfig {
         applicationId = "com.diplay.maphost"
         minSdk = 30 // SurfaceView.getHostToken and setChildSurfacePackage

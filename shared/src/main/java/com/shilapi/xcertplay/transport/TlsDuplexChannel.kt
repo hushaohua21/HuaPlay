@@ -389,7 +389,6 @@ class TlsDuplexChannel private constructor(
     }
 
     companion object {
-        private val ALLOWED_PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")
         private const val RECEIVE_CHUNK_BYTES = 16 * 1024
         private const val MAXIMUM_TLS_BUFFER_BYTES = 1024 * 1024
         private const val MAXIMUM_CONTROL_STEPS = 32
@@ -408,12 +407,6 @@ class TlsDuplexChannel private constructor(
             require(handshakeTimeoutMillis > 0) { "handshakeTimeoutMillis must be positive" }
             try {
                 val engine = LockdownTlsEngineFactory.create(pairRecord)
-                val supported = engine.supportedProtocols.toSet()
-                val enabled = ALLOWED_PROTOCOLS.filter(supported::contains).toTypedArray()
-                if (enabled.isEmpty()) {
-                    throw IphoneUsbException.Protocol("TLS engine supports neither TLSv1.2 nor TLSv1.3")
-                }
-                engine.enabledProtocols = enabled
                 return TlsDuplexChannel(underlying, engine).also {
                     it.performHandshake(handshakeTimeoutMillis)
                 }

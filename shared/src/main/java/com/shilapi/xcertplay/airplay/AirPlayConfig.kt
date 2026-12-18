@@ -119,6 +119,7 @@ data class AirPlayConfig(
      * display entries carry no appearance fields, as in 0.2.15.
      */
     val declareAutomaticAppearance: Boolean = true,
+    val opusOutput: Boolean = true,
 )
 
 /** The offer, SETUP and controls must all honor the user's audio-output setting. */

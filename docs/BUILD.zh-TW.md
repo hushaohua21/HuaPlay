@@ -50,7 +50,7 @@ sdk.dir=C:/Users/YOUR_NAME/AppData/Local/Android/Sdk
 ./gradlew :mobile:assembleDebug
 ```
 
-一般原始碼 APK 不包含配件認證身分，除非自行提供執行時認證素材；因此它可用於介面驗證，但獨立 CarPlay 連線需要下節素材。Debug 套件名稱為 `com.shihab.diplay.hudtest`，正式版為 `com.shihab.diplay`。
+Debug 與正式版建置預設使用 `asset/offline-mfi/` 的認證素材。未提供素材時可建置供介面驗證的 APK，獨立 CarPlay 連線則需要下節素材。Debug 套件名稱為 `com.shihab.diplay.hudtest`，正式版為 `com.shihab.diplay`。
 
 ## Android Studio 執行
 
@@ -76,28 +76,27 @@ $env:DIPLAY_TEST_SHELL = 'C:\path\to\Git\bin\sh.exe'
 
 ## 獨立實車測試 APK
 
-在 Git 之外準備只包含指定執行時素材的目錄：
+在專案根目錄下準備以下檔案。
 
 ```text
-runtime-assets/
+asset/
 └── offline-mfi/
     ├── identity.pk8
     └── certificate.p7b
 ```
 
-不要將素材或私密金鑰提交到 Git。測試會在執行時產生合成身分，不需要把測試私密金鑰放入原始碼。
+如需變更來源，將 `DIPLAY_AUTH_ASSETS_DIR` 設為 `offline-mfi/` 上層目錄的絕對路徑。APK 內的私密金鑰可被擷取，請勿散布或將素材提交到 Git。測試會在執行時產生合成身分，不需要把測試私密金鑰放入原始碼。
 
 Windows PowerShell：
 
 ```powershell
-$env:DIPLAY_AUTH_ASSETS_DIR = 'C:\path\to\runtime-assets'
 .\gradlew.bat :mobile:assembleStandaloneDebug
 ```
 
 Linux／macOS：
 
 ```sh
-DIPLAY_AUTH_ASSETS_DIR=/absolute/path/to/runtime-assets ./gradlew :mobile:assembleStandaloneDebug
+./gradlew :mobile:assembleStandaloneDebug
 ```
 
 任一必要檔案缺少或為空時，任務會停止；建置也會拒絕非預期的憑證容器。輸出為 `mobile/build/outputs/apk/debug/mobile-debug.apk`。請確認 APK 中的 `assets/offline-mfi/identity.pk8` 與 `assets/offline-mfi/certificate.p7b` 符合選定素材。使用相同簽章更新既有測試程式，才能保留設定。
@@ -108,7 +107,7 @@ DIPLAY_AUTH_ASSETS_DIR=/absolute/path/to/runtime-assets ./gradlew :mobile:assemb
 
 | 變數 | 內容 |
 | --- | --- |
-| `DIPLAY_AUTH_ASSETS_DIR` | 認證素材目錄的絕對路徑 |
+| `DIPLAY_AUTH_ASSETS_DIR` | 選填，用於覆寫預設的 `asset/` 目錄 |
 | `ANDROID_KEYSTORE_PATH` | Android 簽章 keystore 路徑 |
 | `ANDROID_KEYSTORE_PASSWORD` | keystore 密碼 |
 | `ANDROID_KEY_ALIAS` | 簽章金鑰別名 |
@@ -131,6 +130,6 @@ Linux／macOS 使用 `./gradlew`。輸出為 `mobile/build/outputs/apk/release/m
 | 找不到 SDK | 設定 `ANDROID_HOME` 或 `local.properties` 的 `sdk.dir`。 |
 | 缺少 SDK／NDK | 在 SDK Manager 安裝上列指定版本。 |
 | Java 版本不符 | 將終端機與 Android Studio 的 Gradle JDK 設為 JDK 25。 |
-| APK 無法獨立啟動 CarPlay | 提供外部認證素材並使用 `assembleStandaloneDebug`。 |
-| Standalone 任務找不到認證檔案 | 檢查外部目錄的絕對路徑及兩個必要檔案。 |
+| APK 無法獨立啟動 CarPlay | 提供認證素材並使用 `assembleStandaloneDebug`。 |
+| Standalone 任務找不到認證檔案 | 檢查選定的目錄路徑及兩個必要檔案。 |
 | Android 拒絕覆蓋安裝 | 確認應用程式套件名稱與簽章相同。 |

@@ -1,11 +1,14 @@
 package com.shilapi.xcertplay.transport
 
+/** Values negotiated on the USB control interface. The remainder applies to the Ethernet payload. */
+internal data class NtbLayout(val input: Int, val output: Int, val divisor: Int, val remainder: Int, val alignment: Int)
+
 /**
  * Minimal NTB16 codec for the iPhone NCM data link.
  *
  * Only the 16-bit transfer-block layout used by LIVI's `iap2-usbmux/src/ntb.rs` is implemented:
  * one NTH16 header, one NDP16 table with one datagram, and the USB short-packet pad byte. There
- * is no NTB32, alignment, CRC, or NCM control-plane handling here.
+ * is no NTB32 or CRC handling here.
  */
 object Ntb16Codec {
     const val NTH16_SIG = 0x484d434e
@@ -20,30 +23,39 @@ object Ntb16Codec {
     private const val MAX_ENTRIES_PER_BLOCK = 256
 
     /** Wraps one Ethernet frame in one NTB16 block, padding an exact 512-byte boundary. */
-    fun build(frame: ByteArray, sequence: Int): ByteArray {
+    fun build(frame: ByteArray, sequence: Int): ByteArray = build(frame, sequence, null, USB_PACKET_SIZE)
+
+    internal fun build(frame: ByteArray, sequence: Int, layout: NtbLayout?, packetSize: Int): ByteArray {
         require(frame.isNotEmpty()) { "frame must not be empty" }
         require(frame.size <= MAX_DATAGRAM_BYTES) { "frame exceeds the NTB16 length field" }
         require(sequence in 0..0xffff) { "sequence must fit in u16" }
 
-        val blockLength = DATAGRAM_INDEX + frame.size
+        val ndp = if (layout == null) NTH_LENGTH else
+            (NTH_LENGTH + layout.alignment - 1) and -layout.alignment
+        val start = ndp + NDP_LENGTH
+        val index = if (layout == null) DATAGRAM_INDEX else
+            start + ((layout.remainder - start - 14) and (layout.divisor - 1))
+        val blockLength = index + frame.size
+        require(blockLength <= (layout?.output ?: 65535)) { "Frame exceeds negotiated NTB size" }
         val block = ByteArray(blockLength)
         putU32(block, 0, NTH16_SIG)
         putU16(block, 4, NTH_LENGTH)
         putU16(block, 6, sequence)
         putU16(block, 8, blockLength)
-        putU16(block, 10, NTH_LENGTH)
+        putU16(block, 10, ndp)
 
-        putU32(block, 12, NDP16_SIG)
-        putU16(block, 16, NDP_LENGTH)
-        putU16(block, 18, 0)
-        putU16(block, 20, DATAGRAM_INDEX)
-        putU16(block, 22, frame.size)
-        putU16(block, 24, 0)
-        putU16(block, 26, 0)
+        putU32(block, ndp, NDP16_SIG)
+        putU16(block, ndp + 4, NDP_LENGTH)
+        putU16(block, ndp + 6, 0)
+        putU16(block, ndp + 8, index)
+        putU16(block, ndp + 10, frame.size)
+        putU16(block, ndp + 12, 0)
+        putU16(block, ndp + 14, 0)
 
-        frame.copyInto(block, DATAGRAM_INDEX)
+        frame.copyInto(block, index)
         // A transfer that ends exactly on a USB packet boundary is read as a short packet.
-        return if (block.size % USB_PACKET_SIZE == 0) block + byteArrayOf(0) else block
+        val packet = if (layout != null && packetSize > 0) packetSize else USB_PACKET_SIZE
+        return if (block.size % packet == 0 && block.size != layout?.output) block + byteArrayOf(0) else block
     }
 
     /**

@@ -103,7 +103,7 @@
     <string name="a_familiar_drive">Привычная поездка.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Предыдущее подключение Wi-Fi Direct всё ещё активно. Сбросьте его, чтобы подключиться.</string>
     <string name="about">О программе</string>
-    <string name="about_diplay">О DiPlay</string>
+    <string name="about_diplay">О HuaPlay</string>
     <string name="active">Активно</string>
     <string name="advanced_audio_channel_mapping">Расширенное сопоставление звуковых каналов</string>
     <string name="airplay_icon">Значок AirPlay</string>
@@ -128,7 +128,7 @@
     <string name="automatic_map_setup_adb">Автоматическая настройка карты · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">Доступность зависит от настроек запуска вашего головного устройства.</string>
     <string name="back">Назад</string>
-    <string name="back_to_diplay">Вернуться в DiPlay</string>
+    <string name="back_to_diplay">Вернуться в HuaPlay</string>
     <string name="band">Диапазон</string>
     <string name="bluetooth_settings">Настройки Bluetooth</string>
     <string name="byd_navigation">Навигация BYD</string>
@@ -251,7 +251,7 @@
     <string name="longest_height">Наибольшая высота</string>
     <string name="looking_for_your_paired_iphone">Поиск связанного iPhone…</string>
     <string name="made_possible_by_open_source">Реализовано благодаря открытому коду</string>
-    <string name="make_diplay_feel_right_for_your_car">Сделайте DiPlay удобным для вашего автомобиля.</string>
+    <string name="make_diplay_feel_right_for_your_car">Сделайте HuaPlay удобным для вашего автомобиля.</string>
     <string name="manual_hotspot">Ручная точка доступа</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Ручной режим: настройте тему комбинации здесь. Карта не может следовать видимости карточек без доступа к использованию.</string>
     <string name="manufacturer">Производитель</string>

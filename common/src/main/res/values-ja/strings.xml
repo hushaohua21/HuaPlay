@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DiPlay</string>
+    <string name="app_name">HuaPlay</string>
     <string name="language_section_title">言語</string>
     <string name="language_app_language">アプリの言語</string>
     <string name="language_system_default">システムの設定に従う</string>
@@ -103,7 +103,7 @@
     <string name="a_familiar_drive">いつもの操作を車でも。</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">以前のWi-Fi Direct接続が残っています。接続するにはリセットしてください。</string>
     <string name="about">アプリ情報</string>
-    <string name="about_diplay">DiPlayについて</string>
+    <string name="about_diplay">HuaPlayについて</string>
     <string name="active">有効</string>
     <string name="advanced_audio_channel_mapping">高度な音声チャンネル設定</string>
     <string name="airplay_icon">AirPlayアイコン</string>
@@ -131,7 +131,7 @@
     <string name="automatic_map_setup_adb">地図の自動設定 · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">利用可否は車載端末の起動設定によって異なります。</string>
     <string name="back">戻る</string>
-    <string name="back_to_diplay">DiPlayに戻る</string>
+    <string name="back_to_diplay">HuaPlayに戻る</string>
     <string name="band">周波数帯</string>
     <string name="bluetooth_settings">Bluetooth設定</string>
     <string name="byd_navigation">BYDナビゲーション</string>
@@ -195,7 +195,6 @@
     <string name="default_placeholder_icon">標準の仮アイコン</string>
     <string name="diagnostic_report_saved">診断レポートを保存しました</string>
     <string name="diagnostics">診断</string>
-    <string name="diplay">DiPlay</string>
     <string name="discard_changes_and_exit_settings">変更を破棄して設定を終了</string>
     <string name="disconnect">切断</string>
     <string name="discovering_iphone">iPhoneを検索しています</string>
@@ -258,7 +257,7 @@
     <string name="longest_height">最大高さ</string>
     <string name="looking_for_your_paired_iphone">ペアリング済みのiPhoneを探しています…</string>
     <string name="made_possible_by_open_source">オープンソースに支えられています</string>
-    <string name="make_diplay_feel_right_for_your_car">車に合わせてDiPlayを設定できます。</string>
+    <string name="make_diplay_feel_right_for_your_car">車に合わせてHuaPlayを設定できます。</string>
     <string name="manual_hotspot">手動ホットスポット</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">手動モード：メーターのテーマに合わせて選んでください。使用状況へのアクセスがないと、地図カードの表示状態を自動で追跡できません。</string>
     <string name="manufacturer">メーカー</string>

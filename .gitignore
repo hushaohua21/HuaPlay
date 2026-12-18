@@ -25,6 +25,7 @@ Thumbs.db
 /.idea
 
 # Local beta credentials and release signing (never commit)
+/asset/offline-mfi/
 .private/
 *.jks
 *.keystore

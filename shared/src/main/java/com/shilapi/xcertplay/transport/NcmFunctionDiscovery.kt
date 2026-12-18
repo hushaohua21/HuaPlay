@@ -1,6 +1,5 @@
 package com.shilapi.xcertplay.transport
 
-import android.hardware.usb.UsbConfiguration
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
@@ -26,19 +25,23 @@ object NcmFunctionDiscovery {
         val statusIn: UsbEndpoint?,
         val bulkIn: UsbEndpoint,
         val bulkOut: UsbEndpoint,
+        val controlAlternate: Int,
+        val dataAlternate: Int,
+        val macIndex: Int? = null,
+        val capabilities: Int? = null,
     )
 
     fun find(configuration: UsbConfiguration): NcmFunction? {
-        return findCdcNcm(configuration)
+        return configuration.platformNcm()
     }
 
-    private fun findCdcNcm(configuration: UsbConfiguration): NcmFunction? {
+    internal fun findCdcNcm(configuration: UsbConfiguration): NcmFunction? {
         val control = interfaces(configuration).firstOrNull {
             it.interfaceClass == CONTROL_CLASS && it.interfaceSubclass == CONTROL_SUBCLASS
         } ?: return null
         val data = interfaces(configuration)
             .filter { it.interfaceClass == DATA_CLASS && bulkEndpoints(it) != null }
-            .minByOrNull { if (it.alternateSetting == DATA_ALTERNATE_SETTING) 0 else 1 }
+            .minByOrNull { if (configuration.alternateId(it) == DATA_ALTERNATE_SETTING) 0 else 1 }
             ?: return null
         val endpoints = bulkEndpoints(data) ?: return null
         val statusIn = (0 until control.endpointCount)
@@ -47,13 +50,14 @@ object NcmFunctionDiscovery {
                 it.direction == UsbConstants.USB_DIR_IN &&
                     it.type == UsbConstants.USB_ENDPOINT_XFER_INT
             }
-        return NcmFunction(control, data, statusIn, endpoints.first, endpoints.second)
+        return NcmFunction(control, data, statusIn, endpoints.first, endpoints.second,
+            configuration.alternateId(control), configuration.alternateId(data))
     }
 
     private fun interfaces(configuration: UsbConfiguration): List<UsbInterface> =
         (0 until configuration.interfaceCount).map(configuration::getInterface)
 
-    private fun bulkEndpoints(usbInterface: UsbInterface): Pair<UsbEndpoint, UsbEndpoint>? {
+    internal fun bulkEndpoints(usbInterface: UsbInterface): Pair<UsbEndpoint, UsbEndpoint>? {
         val endpoints = (0 until usbInterface.endpointCount).map(usbInterface::getEndpoint)
         val input = endpoints.singleOrNull {
             it.direction == UsbConstants.USB_DIR_IN && it.type == UsbConstants.USB_ENDPOINT_XFER_BULK

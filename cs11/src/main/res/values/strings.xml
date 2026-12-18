@@ -1,0 +1,26 @@
+<resources>
+    <string name="usb_vpn_message">通过系统 VPN 把 HuaPlay 的本地 IPv6 流量发送到 USB，可能替换当前 VPN。退出连接即关闭。</string>
+    <string name="usb_local_title">USB 直连（实验性）</string>
+    <string name="usb_local_message">通过数据线连接 iPhone，无需系统 VPN。请解锁 iPhone，按提示允许 USB 访问并确认信任。</string>
+    <string name="usb_vpn_missing">车机无法打开 VPN 授权界面，USB 投屏无法启动。请尝试无线连接。</string>
+    <string name="app_name" translatable="false">HuaPlay CS11</string>
+    <string name="receiver_name" translatable="false">HuaPlay</string>
+    <string name="settings_open_after_boot">车机开机后自动打开 HuaPlay</string>
+    <string name="checking_hardware">正在检测蓝牙、Wi-Fi、USB 和视频解码器…</string>
+    <string name="quality_high_hint">下次连接生效。高分辨率会增加解码负担。如有卡顿、黑屏或音乐断续，请改用 1280×720 · 30 帧。</string>
+    <string name="quality_hd_hint">下次连接生效。长途导航同时听音乐建议先试此档。如有卡顿，可改用 1024×600 · 30 帧。</string>
+    <string name="voice_press">按方向盘语音键，再点此绑定 Siri</string>
+    <string name="voice_bind">绑定 Siri · 键码 %1$d / 扫描码 %2$d</string>
+    <string name="voice_bound">Siri 已绑定 · 键码 %1$d / 扫描码 %2$d</string>
+    <string name="voice_reset">恢复默认语音键</string>
+    <string name="voice_unavailable">此键不能绑定，请按方向盘语音键</string>
+    <string name="nav_preview">导航示例与仪表颜色检测</string>
+    <string name="nav_sample_title">中控示例 · 不发送到仪表</string>
+    <string name="nav_sample_distance">%1$d 米后</string>
+    <string name="nav_sample_details">剩余 %1$.1f 公里 · 约 %2$d 分钟</string>
+    <string name="nav_color_missing">未能读取仪表导航接口，无法判断能否改色。</string>
+    <string name="nav_color_stock">未发现调色接口，沿用原车配色。</string>
+    <string name="nav_color_methods">发现可能与颜色有关的接口 %1$s，实际效果尚未验证。</string>
+    <string name="nav_color_bitmap">支持传入箭头图片，仪表是否保留图片颜色未知。</string>
+    <string name="nav_close">关闭</string>
+</resources>

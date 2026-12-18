@@ -24,6 +24,13 @@ internal data class BydAppleManeuver(
     val arrivalEpochSeconds: Long? = null,
 )
 
+/** One atomic snapshot for the KitKat cluster, including the time of the last duration update. */
+internal data class LegacyGuidance(
+    val turn: BydAppleManeuver? = null,
+    val remainingAtMillis: Long? = null,
+    val arrived: Boolean = false,
+)
+
 internal enum class BydHudRouteChange {
     NONE,
     GUIDANCE,
@@ -49,9 +56,14 @@ internal class BydHudRouteState(
     private data class Maneuver(val type: Int, val drivingSide: Int, val afterRoad: String)
 
     private val maneuvers = mutableMapOf<Int, Maneuver>()
+    // The phone may send future instructions just once, and indices need not be sequential.
+    // Retire only turns that were actually displayed, keeping recent ones for reroutes.
+    private val previousTurns = linkedSetOf<Int>()
     private var routeActive = false
     private var activeIndex = -1
     private var distanceMeters = 0
+    private var distanceKnown = false
+    private var arrivedAtNs: Long? = null
     private var currentRoad = ""
     private var arrivalEpochSeconds: Long? = null
     private var remainingSeconds: Long? = null
@@ -94,11 +106,18 @@ internal class BydHudRouteState(
         )
     }
 
+    fun legacyGuidance(): LegacyGuidance {
+        val arrived = arrivedAtNs?.let { nanoTime() - it in 0L until 5_000_000_000L } == true
+        return LegacyGuidance(if (distanceKnown) currentApple() else null, remainingAtMillis, arrived)
+    }
+
     fun clear(): Boolean {
         val wasActive = routeActive
         routeActive = false
         activeIndex = -1
         distanceMeters = 0
+        distanceKnown = false
+        arrivedAtNs = null
         currentRoad = ""
         arrivalEpochSeconds = null
         remainingSeconds = null
@@ -109,6 +128,7 @@ internal class BydHudRouteState(
         noRouteSinceNs = null
         holdingAcrossDrop = false
         maneuvers.clear()
+        previousTurns.clear()
         return wasActive
     }
 
@@ -152,6 +172,7 @@ internal class BydHudRouteState(
             noRouteSinceNs = null
             holdingAcrossDrop = false
         }
+        val wasFresh = routeActive && lastRouteUpdateNs?.let { nanoTime() - it < staleRouteNs } == true
         lastRouteUpdateNs = nanoTime()
         var state: Int? = null
         var distance: Int? = null
@@ -180,8 +201,14 @@ internal class BydHudRouteState(
         // Only NoRouteSet (0) and Arrived (2) end the route. A wireless handoff often sends
         // NoRouteSet while the session is still coming back — keep the overlay instruction then.
         if (state == 0 || state == 2) {
-            return if (clear()) BydHudRouteChange.CLEAR else BydHudRouteChange.NONE
+            val arrival = if (state == 2) {
+                if (wasFresh) nanoTime() else arrivedAtNs
+            } else null
+            val changed = clear()
+            arrivedAtNs = arrival
+            return if (changed) BydHudRouteChange.CLEAR else BydHudRouteChange.NONE
         }
+        if (state != null || firstManeuver != null) arrivedAtNs = null
         // The iPhone briefly sends an empty current list every few seconds and while rerouting. Keep the last
         // maneuver (and the cached 0x5202 details, which are never resent) and hide it only if the list stays
         // empty; the bridges' 1 s tick clears the outputs once current() turns null.
@@ -191,11 +218,24 @@ internal class BydHudRouteState(
         }
         if (firstManeuver != null) emptyListSinceNs = null
         if (state != null) routeActive = true
-        if (firstManeuver != null) {
-            activeIndex = firstManeuver!!
+        firstManeuver?.let { next ->
+            if (activeIndex != next) {
+                distanceKnown = false
+                previousTurns.remove(next)
+                if (activeIndex in maneuvers) previousTurns.add(activeIndex)
+                if (previousTurns.size > TURN_HISTORY_LIMIT) {
+                    val oldest = previousTurns.first()
+                    previousTurns.remove(oldest)
+                    maneuvers.remove(oldest)
+                }
+                activeIndex = next
+            }
             routeActive = true
         }
-        if (distance != null) distanceMeters = distance!!.coerceAtLeast(0)
+        if (distance != null) {
+            distanceMeters = distance!!.coerceAtLeast(0)
+            distanceKnown = distanceMeters < Int.MAX_VALUE
+        }
         return if (current() != null) BydHudRouteChange.GUIDANCE else BydHudRouteChange.NONE
     }
 
@@ -212,7 +252,11 @@ internal class BydHudRouteState(
                 id == 0x08 && valueLength >= 1 -> drivingSide = data[value].toInt() and 0xff
             }
         }
-        if (index != null && type != null) maneuvers[index!!] = Maneuver(type!!, drivingSide, afterRoad)
+        if (index != null && type != null) {
+            // A fresh detail may reuse an old index for a future turn.
+            previousTurns.remove(index!!)
+            maneuvers[index!!] = Maneuver(type!!, drivingSide, afterRoad)
+        }
         return if (current() != null) BydHudRouteChange.GUIDANCE else BydHudRouteChange.NONE
     }
 
@@ -258,6 +302,7 @@ internal class BydHudRouteState(
         const val ROUTE_GUIDANCE_UPDATE = 0x5201
         const val ROUTE_GUIDANCE_MANEUVER_UPDATE = 0x5202
         private const val TLV_HEADER_BYTES = 4
+        private const val TURN_HISTORY_LIMIT = 256
         private const val STALE_ROUTE_NS = 30_000_000_000L
         private const val EMPTY_LIST_HIDE_NS = 3_000_000_000L
         private const val NO_ROUTE_HIDE_NS = 5_000_000_000L

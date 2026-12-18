@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.hardware.usb.UsbConfiguration
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
@@ -283,7 +282,7 @@ class IphoneUsbHost(
             ?: throw IphoneUsbException.DeviceUnavailable("UsbManager could not open the iPhone")
         var claimedInterface: UsbInterface? = null
         try {
-            val configuration = IphoneCarPlayConfiguration.find(device)
+            val configuration = IphoneCarPlayConfiguration.find(device, usbManager)
                 ?: throw IphoneUsbException.Protocol(
                     "Re-enumerated iPhone exposes no USBMUX CarPlay configuration",
                 )
@@ -294,7 +293,7 @@ class IphoneUsbHost(
                 ?: throw IphoneUsbException.Protocol("USBMUX interface exposes no bulk endpoint pair")
             Log.i(
                 IphoneCarPlayConfiguration.TAG,
-                "usbmux config=${configuration.id} iface=${usbMux.id} alt=${usbMux.alternateSetting} " +
+                "usbmux config=${configuration.id} iface=${usbMux.id} alt=${configuration.alternateId(usbMux)} " +
                     "class=${usbMux.interfaceClass}/${usbMux.interfaceSubclass}/${usbMux.interfaceProtocol} " +
                     "endpoints=${usbMux.endpointCount} " +
                     "out=${describeUsbEndpoint(endpoints.first)} " +
@@ -321,7 +320,7 @@ class IphoneUsbHost(
         device: UsbDevice,
         configuration: UsbConfiguration,
     ): UsbDeviceConnection {
-        val interfaces = (0 until device.configurationCount).map(device::getConfiguration)
+        val interfaces = device.configurations(usbManager, connection)
             .flatMap { config -> (0 until config.interfaceCount).map(config::getInterface) }
             .associateBy { it.id }
         var current = connection
@@ -329,7 +328,7 @@ class IphoneUsbHost(
             val outcome = UsbConfigurationSelection.select(
                 target = configuration.id,
                 interfaceIds = interfaces.keys.toList(),
-                setConfiguration = { current.setConfiguration(configuration) },
+                setConfiguration = { current.selectUsbConfiguration(configuration) },
                 activeConfiguration = { activeConfiguration(current) },
                 // A forced claim detaches the kernel driver. It stays claimed until the reopen.
                 detach = { id -> current.claimInterface(interfaces.getValue(id), true) },
@@ -413,8 +412,8 @@ class IphoneUsbHost(
         val read = connection.controlTransfer(
             USB_VENDOR_DEVICE_IN, GET_USB_MODE_REQUEST, 0, 0, mode, mode.size, CONTROL_TRANSFER_TIMEOUT_MILLIS,
         )
-        return usbModeDiagnostic(read, mode, device.version,
-            (0 until device.configurationCount).map(device::getConfiguration).map { "${it.id}[${IphoneCarPlayConfiguration.describe(it)}]" })
+        return usbModeDiagnostic(read, mode, if (Build.VERSION.SDK_INT >= 23) device.version else null,
+            device.configurations(usbManager, connection).map { "${it.id}[${IphoneCarPlayConfiguration.describe(it)}]" })
     }
 
     companion object {
@@ -448,6 +447,23 @@ class IphoneUsbHost(
 
 }
 
+/** KitKat limits a bulk call to 16 KiB. Resume only a confirmed prefix, within one deadline. */
+internal fun writeKitKatUsbMux(size: Int, timeoutMillis: Int, now: () -> Long = System::nanoTime,
+    write: (offset: Int, length: Int, remainingMillis: Int) -> Int) {
+    val start = now()
+    var offset = 0
+    while (offset < size) {
+        val remaining = timeoutMillis - (now() - start) / 1_000_000L
+        if (remaining <= 0) throw IphoneUsbException.TimedOut("USBMUX write timed out at $offset of $size")
+        val length = minOf(size - offset, 16384)
+        val sent = write(offset, length, remaining.toInt())
+        if (sent !in 1..length) {
+            throw IphoneUsbException.DeviceUnavailable("USBMUX write failed at $offset of $size ($sent)")
+        }
+        offset += sent
+    }
+}
+
 /**
  * A blocking, full-duplex USBMUX pipe. A null [read] result means only that its timeout elapsed.
  *
@@ -465,6 +481,9 @@ class Iap2UsbSession internal constructor(
     private var closed = false
     private var failure: IphoneUsbException? = null
     private var pendingRead: UsbRequest? = null
+    // KitKat can leave a timed-out request queued even after cancel(). Keep its
+    // direct buffer until that same request completes, as the NCM reader does.
+    private var waitingBuffer: ByteBuffer? = null
     private val readQueuePolicy = UsbReadQueuePolicy.forCurrentPlatform()
     private val requests = UsbRequestQueue(connection, "usbmux-read-reaper")
 
@@ -472,6 +491,13 @@ class Iap2UsbSession internal constructor(
         checkOpen()
         require(timeoutMillis > 0) { "timeoutMillis must be positive" }
         if (data.isEmpty()) return@synchronized
+        if (Build.VERSION.SDK_INT in 19..20) {
+            writeKitKatUsbMux(data.size, timeoutMillis) { offset, length, remaining ->
+                checkOpen()
+                connection.bulkTransfer(outEndpoint, data, offset, length, remaining)
+            }
+            return@synchronized
+        }
         val transferred = connection.bulkTransfer(outEndpoint, data, data.size, timeoutMillis)
         if (transferred != data.size) {
             throw IphoneUsbException.DeviceUnavailable(
@@ -484,38 +510,53 @@ class Iap2UsbSession internal constructor(
     fun read(timeoutMillis: Long): ByteArray? = synchronized(readLock) {
         checkOpen()
         require(timeoutMillis > 0) { "timeoutMillis must be positive" }
-        val request = UsbRequest()
-        var initialized = false
+        val waiting = synchronized(stateLock) {
+            checkOpenLocked()
+            waitingBuffer?.let { checkNotNull(pendingRead) to it }.also { waitingBuffer = null }
+        }
+        val request = waiting?.first ?: UsbRequest()
+        val buffer = waiting?.second ?: ByteBuffer.allocateDirect(USBMUX_READ_CHUNK_BYTES)
+        var initialized = waiting != null
+        var retained = false
         try {
-            if (!request.initialize(connection, inEndpoint)) {
-                throw IphoneUsbException.DeviceUnavailable(
-                    "Android could not initialize USBMUX read request (${requestDiagnostics(timeoutMillis)})",
-                )
-            }
-            initialized = true
-            val buffer = ByteBuffer.allocateDirect(USBMUX_READ_CHUNK_BYTES)
-            val queueResult = synchronized(stateLock) {
-                checkOpenLocked()
-                pendingRead = request
-                readQueuePolicy.queue(buffer, ::checkOpenLocked) { requests.queue(request, it) }
-            }
-            if (!queueResult.queued) {
-                throw IphoneUsbException.DeviceUnavailable(
-                    "Android could not queue USBMUX read request (${requestDiagnostics(timeoutMillis)} " +
-                        "firstBytes=${queueResult.firstBytes} fallbackBytes=${queueResult.fallbackBytes ?: "not_attempted"})",
-                )
-            }
-            // The policy remembers an accepted fallback, so this event occurs once per pipe.
-            if (queueResult.fallbackBytes != null) runCatching {
-                onDiagnostic(
-                    "USBMUX read queue compatibility fallback api=${Build.VERSION.SDK_INT} " +
-                        "endpoint=${describeUsbEndpoint(inEndpoint)} firstBytes=${queueResult.firstBytes} " +
-                        "fallbackBytes=${queueResult.fallbackBytes}",
-                )
+            if (waiting == null) {
+                if (!request.initialize(connection, inEndpoint)) {
+                    throw IphoneUsbException.DeviceUnavailable(
+                        "Android could not initialize USBMUX read request (${requestDiagnostics(timeoutMillis)})",
+                    )
+                }
+                initialized = true
+                val queueResult = synchronized(stateLock) {
+                    checkOpenLocked()
+                    pendingRead = request
+                    readQueuePolicy.queue(buffer, ::checkOpenLocked) { requests.queue(request, it) }
+                }
+                if (!queueResult.queued) {
+                    throw IphoneUsbException.DeviceUnavailable(
+                        "Android could not queue USBMUX read request (${requestDiagnostics(timeoutMillis)} " +
+                            "firstBytes=${queueResult.firstBytes} fallbackBytes=${queueResult.fallbackBytes ?: "not_attempted"})",
+                    )
+                }
+                // The policy remembers an accepted fallback, so this event occurs once per pipe.
+                if (queueResult.fallbackBytes != null) runCatching {
+                    onDiagnostic(
+                        "USBMUX read queue compatibility fallback api=${Build.VERSION.SDK_INT} " +
+                            "endpoint=${describeUsbEndpoint(inEndpoint)} firstBytes=${queueResult.firstBytes} " +
+                            "fallbackBytes=${queueResult.fallbackBytes}",
+                    )
+                }
             }
             val completed = try {
                 requests.await(timeoutMillis)
             } catch (_: TimeoutException) {
+                if (Build.VERSION.SDK_INT < 21) {
+                    synchronized(stateLock) {
+                        checkOpenLocked()
+                        waitingBuffer = buffer
+                        retained = true
+                    }
+                    return@synchronized null
+                }
                 return@synchronized drainTimedOutRead(request, buffer)
             }
             if (completed == null) {
@@ -533,11 +574,13 @@ class Iap2UsbSession internal constructor(
         } catch (error: RuntimeException) {
             throw failSession("USBMUX read failed", error)
         } finally {
-            synchronized(stateLock) {
-                if (pendingRead === request) pendingRead = null
+            if (!retained) {
+                synchronized(stateLock) {
+                    if (pendingRead === request) pendingRead = null
+                }
+                if (initialized && Build.VERSION.SDK_INT >= 21) request.cancel()
+                request.close()
             }
-            if (initialized) request.cancel()
-            request.close()
         }
     }
 
@@ -550,6 +593,13 @@ class Iap2UsbSession internal constructor(
         requestToCancel?.cancel()
         requests.close()
         connection.close()
+        synchronized(stateLock) {
+            if (waitingBuffer != null) {
+                waitingBuffer = null
+                pendingRead?.close()
+                pendingRead = null
+            }
+        }
     }
 
     private fun checkOpen() {

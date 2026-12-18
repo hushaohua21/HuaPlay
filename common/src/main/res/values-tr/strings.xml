@@ -100,7 +100,7 @@
     <string name="a_familiar_drive">Tanıdık bir sürüş deneyimi.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Önceki bir Wi-Fi Direct bağlantısı hala çalışıyor. Bağlanmak için sıfırlayın.</string>
     <string name="about">Hakkında</string>
-    <string name="about_diplay">DiPlay Hakkında</string>
+    <string name="about_diplay">HuaPlay Hakkında</string>
     <string name="active">Etkin</string>
     <string name="advanced_audio_channel_mapping">Gelişmiş ses kanalı eşleme</string>
     <string name="airplay_icon">AirPlay simgesi</string>
@@ -128,7 +128,7 @@
     <string name="automatic_map_setup_adb">Otomatik harita kurulumu · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">Kullanılabilirlik ana ünitenizin başlangıç ayarlarına bağlıdır.</string>
     <string name="back">Geri</string>
-    <string name="back_to_diplay">DiPlay\'e Geri Dön</string>
+    <string name="back_to_diplay">HuaPlay\'e Geri Dön</string>
     <string name="band">Bant</string>
     <string name="bluetooth_settings">Bluetooth ayarları</string>
     <string name="byd_navigation">BYD navigasyonu</string>
@@ -251,7 +251,7 @@
     <string name="longest_height">En uzun yükseklik</string>
     <string name="looking_for_your_paired_iphone">Eşleştirilmiş iPhone\'unuz aranıyor…</string>
     <string name="made_possible_by_open_source">Açık kaynak sayesinde mümkün kılındı</string>
-    <string name="make_diplay_feel_right_for_your_car">DiPlay\'i aracınıza tam uyumlu hale getirin.</string>
+    <string name="make_diplay_feel_right_for_your_car">HuaPlay\'i aracınıza tam uyumlu hale getirin.</string>
     <string name="manual_hotspot">Manuel erişim noktası</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Manuel mod: gösterge temasını buradan eşleştirin. Harita, Kullanım Erişimi olmadan kart görünürlüğünü takip edemez.</string>
     <string name="manufacturer">Üretici</string>

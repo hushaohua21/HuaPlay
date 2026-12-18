@@ -96,7 +96,7 @@
     <string name="safe_area_mapping_summary">Vùng an toàn: %1$d x %2$d tại (%3$d, %4$d) trong %5$d x %6$d</string>
     <string name="settings_android9_compat">Các cài đặt sau không khả dụng và bị ẩn trên Android 9 (API 28):\n• Bộ giải mã phần mềm HEVC — giải mã phần cứng được dùng thay thế.</string>
     <string name="settings_mfi_address_hint">Địa chỉ phải bắt đầu bằng http:// hoặc https://. Token là tùy chọn và được gửi dưới dạng bearer token trong Authorization.</string>
-    <string name="app_name">DiPlay</string>
+    <string name="app_name">HuaPlay</string>
     <string name="language_section_title">Ngôn ngữ</string>
     <string name="language_app_language">Ngôn ngữ ứng dụng</string>
     <string name="language_system_default">Mặc định hệ thống</string>
@@ -106,7 +106,7 @@
     <string name="a_familiar_drive">Một chuyến đi quen thuộc.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Một kết nối Wi-Fi Direct trước đó vẫn đang chạy. Hãy đặt lại để kết nối.</string>
     <string name="about">Giới thiệu</string>
-    <string name="about_diplay">Giới thiệu DiPlay</string>
+    <string name="about_diplay">Giới thiệu HuaPlay</string>
     <string name="active">Đang hoạt động</string>
     <string name="advanced_audio_channel_mapping">Ánh xạ kênh âm thanh nâng cao</string>
     <string name="airplay_icon">Biểu tượng AirPlay</string>
@@ -134,7 +134,7 @@
     <string name="automatic_map_setup_adb">Tự động thiết lập bản đồ · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">Khả dụng hay không tùy thuộc vào cài đặt khởi động của hệ thống giải trí.</string>
     <string name="back">Quay lại</string>
-    <string name="back_to_diplay">Quay lại DiPlay</string>
+    <string name="back_to_diplay">Quay lại HuaPlay</string>
     <string name="band">Băng tần</string>
     <string name="bluetooth_settings">Cài đặt Bluetooth</string>
     <string name="byd_navigation">Dẫn đường BYD</string>
@@ -198,7 +198,6 @@
     <string name="default_placeholder_icon">Biểu tượng giữ chỗ mặc định</string>
     <string name="diagnostic_report_saved">Đã lưu báo cáo chẩn đoán</string>
     <string name="diagnostics">Chẩn đoán</string>
-    <string name="diplay">DiPlay</string>
     <string name="discard_changes_and_exit_settings">Bỏ thay đổi và thoát cài đặt</string>
     <string name="disconnect">Ngắt kết nối</string>
     <string name="discovering_iphone">Đang tìm iPhone</string>
@@ -261,7 +260,7 @@
     <string name="longest_height">Chiều cao lớn nhất</string>
     <string name="looking_for_your_paired_iphone">Đang tìm iPhone đã ghép nối của bạn…</string>
     <string name="made_possible_by_open_source">Được tạo nên nhờ mã nguồn mở</string>
-    <string name="make_diplay_feel_right_for_your_car">Điều chỉnh DiPlay cho phù hợp với xe của bạn.</string>
+    <string name="make_diplay_feel_right_for_your_car">Điều chỉnh HuaPlay cho phù hợp với xe của bạn.</string>
     <string name="manual_hotspot">Điểm phát sóng thủ công</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Chế độ thủ công: hãy chọn chủ đề khớp với cụm đồng hồ ở đây. Bản đồ không thể theo trạng thái hiển thị của thẻ nếu không có Quyền truy cập dữ liệu sử dụng.</string>
     <string name="manufacturer">Nhà sản xuất</string>

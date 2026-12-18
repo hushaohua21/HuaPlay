@@ -20,7 +20,7 @@ object WifiDirectSupport {
     /** One line for the connection log, so reports show whether the feature flag matches the service. */
     fun diagnostic(context: Context): String = "wifiDirect feature=${hasFeature(context)} manager=${hasManager(context)}"
 
-    private fun hasManager(context: Context): Boolean = context.getSystemService(WifiP2pManager::class.java) != null
+    private fun hasManager(context: Context): Boolean = context.getSystemService(Context.WIFI_P2P_SERVICE) is WifiP2pManager
 
     private fun hasFeature(context: Context): Boolean =
         runCatching { context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT) }.getOrDefault(false)

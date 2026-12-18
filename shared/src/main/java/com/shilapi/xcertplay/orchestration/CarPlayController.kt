@@ -42,6 +42,8 @@ import com.shilapi.xcertplay.airplay.VideoPlaybackDelivery
 import com.shilapi.xcertplay.hud.BydBluetoothSuspend
 import com.shilapi.xcertplay.hud.CarMusicLinkDrop
 import com.shilapi.xcertplay.hud.BydNavigationOutputs
+import com.shilapi.xcertplay.hud.CarPlayCallState
+import com.shilapi.xcertplay.hud.BydHudRouteState
 import com.shilapi.xcertplay.iap2.session.Iap2Session
 import com.shilapi.xcertplay.mfi.Iap2MfiAuthenticationClient
 import com.shilapi.xcertplay.mfi.MfiAuthenticationClient
@@ -66,6 +68,7 @@ import com.shilapi.xcertplay.network.WirelessStartupPolicy
 import com.shilapi.xcertplay.network.WirelessStartupException
 import com.shilapi.xcertplay.network.WirelessStartupFailure
 import com.shilapi.xcertplay.network.WirelessStartupDiagnostics
+import com.shilapi.xcertplay.transport.wiredAddress
 import com.shilapi.xcertplay.transport.BlockingDuplexByteStream
 import com.shilapi.xcertplay.transport.BluetoothAdapterProof
 import com.shilapi.xcertplay.transport.BluetoothLinkCheck
@@ -116,6 +119,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
+enum class StartupIssue { MDNS_BIND, USB_TIMEOUT }
+
 sealed class CarPlayStatus {
     data object DiscoveringMfi : CarPlayStatus()
     data object WaitingForMfi : CarPlayStatus()
@@ -148,7 +153,8 @@ sealed class CarPlayStatus {
     data object RunningControl : CarPlayStatus()
     data object ControlEnded : CarPlayStatus()
     data class Failed(val message: String, val wifiResetRequired: Boolean = false,
-        val startupFailure: WirelessStartupFailure? = null, val knownCause: ConnectionFailureCause? = null) : CarPlayStatus()
+        val startupFailure: WirelessStartupFailure? = null, val knownCause: ConnectionFailureCause? = null,
+        val issue: StartupIssue? = null) : CarPlayStatus()
 }
 
 internal fun isWirelessHandoffInProgress(
@@ -209,9 +215,11 @@ class CarPlayController(
         require(!config.locationReportingEnabled || locationProvider != null) {
             "A location provider is required when location reporting is enabled"
         }
-        WifiScanPause.restoreIfNeeded(context.applicationContext)
-        BydNavigationOutputs.start(context.applicationContext)
-        BydNavigationOutputs.setClusterStreamControl(::applyClusterUi)
+        if (Build.VERSION.SDK_INT >= 24) {
+            WifiScanPause.restoreIfNeeded(context.applicationContext)
+            BydNavigationOutputs.start(context.applicationContext)
+            BydNavigationOutputs.setClusterStreamControl(::applyClusterUi)
+        }
     }
 
     private enum class Phase { IDLE, MFI, WIRELESS, IPHONE, REENUMERATION, DATAPATHS, CONTROL }
@@ -219,9 +227,9 @@ class CarPlayController(
     private val appContext = context.applicationContext
     val diagnosticAttempt = diagnosticAttempts.incrementAndGet()
     private val diagnosticRun = AtomicInteger()
-    private val usbManager: UsbManager? = context.getSystemService(UsbManager::class.java)
+    private val usbManager: UsbManager? = context.getSystemService(Context.USB_SERVICE) as? UsbManager
     private fun currentBluetoothAdapter(): BluetoothAdapter? =
-        runCatching { appContext.getSystemService(BluetoothManager::class.java)?.adapter }
+        runCatching { (appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter }
             .getOrNull() ?: runCatching { BluetoothAdapter.getDefaultAdapter() }.getOrNull()
 
     private fun awaitBluetoothEnabled(adapter: BluetoothAdapter, timeoutMillis: Long = 3_000L): Boolean {
@@ -283,6 +291,14 @@ class CarPlayController(
     @Volatile private var clusterUiVisibility: Pair<Pair<AirPlaySession, Int>, Boolean>? = null
     @Volatile private var dashboardMapOutputVisible = false
     private val dashboardMapEpoch = AtomicInteger()
+    // KitKat has no BYD instrument service. Track the call locally for foreground wheel keys.
+    private val legacyCalls = if (Build.VERSION.SDK_INT < 24) CarPlayCallState() else null
+    internal fun legacyCallPhase() = legacyCalls?.let { synchronized(it) { it.current()?.phase } }
+
+    // Reuse the iAP2 decoder without attaching a BYD vehicle output.
+    private val legacyRoute = if (Build.VERSION.SDK_INT < 24) BydHudRouteState(staleRouteNs = 20_000_000_000L) else null
+    internal fun legacyGuidance() = legacyRoute?.let { synchronized(it) { it.legacyGuidance() } }
+
     private val playbackStatus = com.shilapi.xcertplay.media.CarPlayPlaybackStatus()
 
     private val albumReplayLock = Any()
@@ -335,7 +351,7 @@ class CarPlayController(
     @Volatile private var wirelessAddressRecovery: HotspotAddressRecovery? = null
     private val startupTimer = java.util.concurrent.ScheduledThreadPoolExecutor(1) { task ->
         Thread(task, "diplay-first-tcp-timeout").apply { isDaemon = true }
-    }.apply { removeOnCancelPolicy = true }
+    }.apply { if (Build.VERSION.SDK_INT >= 21) removeOnCancelPolicy = true }
     @Volatile private var wirelessDiagnostics: WirelessStartupDiagnostics? = null
     @Volatile private var bluetoothSocket: BluetoothSocket? = null
     @Volatile private var bluetoothStream: BluetoothRfcommDuplexStream? = null
@@ -418,8 +434,10 @@ class CarPlayController(
             val replacement = activeSession !== session
             if (replacement) {
                 routeGuidanceSession.set(true)
-                BydNavigationOutputs.start(appContext)
-                BydNavigationOutputs.carPlaySessionStarted()
+                if (Build.VERSION.SDK_INT >= 24) {
+                    BydNavigationOutputs.start(appContext)
+                    BydNavigationOutputs.carPlaySessionStarted()
+                }
                 com.shilapi.xcertplay.glance.CarPlayGlance.setConnected(true)
                 // The gear may have changed since /info.
                 if (videoListener != null) {
@@ -429,7 +447,7 @@ class CarPlayController(
             }
             activeSession = session
             val btPrefs = appContext.getSharedPreferences("xcertplay_airplay", android.content.Context.MODE_PRIVATE)
-            if (btPrefs.getBoolean("bt_suspend_during_carplay", false)) {
+            if (Build.VERSION.SDK_INT >= 24 && btPrefs.getBoolean("bt_suspend_during_carplay", false)) {
                 // close() marks [closed], and a closing session marks itself before onSessionEnded
                 // clears it, ahead of each resume; the pause checks all three under resume's lock.
                 BydBluetoothSuspend.suspend(appContext, this@CarPlayController, btSuspendDelayMs(btPrefs),
@@ -460,10 +478,12 @@ class CarPlayController(
             if (currentCornerMask?.session === session) currentCornerMask = null
             if (activeSession === session) {
                 activeSession = null
+                legacyCalls?.let { synchronized(it) { it.clear() } }
+                legacyRoute?.let { synchronized(it) { it.clear() } }
                 finishRouteGuidance()
                 synchronized(albumReplayLock) { initialArtworkReplay = null }
-                BydNavigationOutputs.endNow(preserveTurnOverlay = !closed && config.transport == CarPlayTransport.WIRELESS)
-                BydBluetoothSuspend.resume(appContext, this@CarPlayController) { debugLog(it) }
+                if (Build.VERSION.SDK_INT >= 24) BydNavigationOutputs.endNow(preserveTurnOverlay = !closed && config.transport == CarPlayTransport.WIRELESS)
+                if (Build.VERSION.SDK_INT >= 24) BydBluetoothSuspend.resume(appContext, this@CarPlayController) { debugLog(it) }
                 // Marked as connection diagnostics: the restore lands after the session, and the report keeps those.
                 CarMusicLinkDrop.stop(appContext, this@CarPlayController) { connectionDiagnostic(it) }
                 com.shilapi.xcertplay.glance.CarPlayGlance.setConnected(false)
@@ -598,7 +618,7 @@ class CarPlayController(
         if (!hasRequiredUsbService()) return
         // Lines from outputs that started with the app, before this log existed, arrive as their current state.
         com.shilapi.xcertplay.hud.NavigationOutputLog.attach(this) { debugLog(it) }
-        if (config.transport == CarPlayTransport.WIRED && wifiStationWatch == null) {
+        if (Build.VERSION.SDK_INT >= 24 && config.transport == CarPlayTransport.WIRED && wifiStationWatch == null) {
             wifiStationWatch = com.shilapi.xcertplay.network.WifiStationWatch(appContext) { connectionDiagnostic(it) }
                 .also { it.start() }
         }
@@ -857,7 +877,9 @@ class CarPlayController(
         closeSetupStep("TCP watchdog") { firstTcpWatchdog?.terminate() }
         closeSetupStep("wired startup watchdog") { wiredStartWatchdog?.terminate() }
         closeSetupStep("setup keep-alive") { cancelSetupKeepAlive() }
-        closeSetupStep("BYD Bluetooth") { BydBluetoothSuspend.resume(appContext, this) { debugLog(it) } }
+        if (Build.VERSION.SDK_INT >= 24) {
+            closeSetupStep("BYD Bluetooth") { BydBluetoothSuspend.resume(appContext, this) { debugLog(it) } }
+        }
         closeSetupStep("car music link") { CarMusicLinkDrop.stop(appContext, this) { connectionDiagnostic(it) } }
         closeSetupStep("startup timer") { startupTimer.shutdownNow() }
         closeSetupStep("manual hotspot") { (hotspot as? ManualHotspotManager)?.close() }
@@ -870,9 +892,9 @@ class CarPlayController(
         }
         closeSetupStep("route guidance") { finishRouteGuidance() }
         closeSetupStep("navigation output log") { com.shilapi.xcertplay.hud.NavigationOutputLog.detach(this) }
-        closeSetupStep("BYD navigation") { BydNavigationOutputs.endNow() }
+        closeSetupStep("BYD navigation") { if (Build.VERSION.SDK_INT >= 24) BydNavigationOutputs.endNow() }
         closeSetupStep("CarPlay glance") { com.shilapi.xcertplay.glance.CarPlayGlance.setConnected(false) }
-        closeSetupStep("cluster stream") { BydNavigationOutputs.clearClusterStreamControl(::applyClusterUi) }
+        closeSetupStep("cluster stream") { if (Build.VERSION.SDK_INT >= 24) BydNavigationOutputs.clearClusterStreamControl(::applyClusterUi) }
         closeSetupStep("USB receivers") { closeReceivers() }
         availabilityPollGeneration.incrementAndGet()
         permissionPollGeneration += 1
@@ -1029,8 +1051,15 @@ class CarPlayController(
 
     // HUD (SOME/IP) and cluster (AMap broadcast) keep separate state so one failing cannot stall the other.
     private fun onRouteFrame(frame: com.shilapi.xcertplay.iap2.wire.Iap2Frame) {
+        if (frame.messageId == CarPlayCallState.CALL_STATE_UPDATE) {
+            legacyCalls?.let { synchronized(it) { it.accept(frame) } }
+        }
+        if (frame.messageId == BydHudRouteState.ROUTE_GUIDANCE_UPDATE ||
+            frame.messageId == BydHudRouteState.ROUTE_GUIDANCE_MANEUVER_UPDATE) {
+            legacyRoute?.let { synchronized(it) { it.accept(frame.messageId, frame.payload) } }
+        }
         routeGuidance.accept(frame.messageId, frame.payload)
-        BydNavigationOutputs.onFrame(frame)
+        if (Build.VERSION.SDK_INT >= 24) BydNavigationOutputs.onFrame(frame)
         com.shilapi.xcertplay.glance.CarPlayGlance.onFrame(frame)
         synchronized(playbackStatus) {
             val previousPlaying = playbackStatus.playing
@@ -1091,7 +1120,10 @@ class CarPlayController(
         availabilityPollGeneration.incrementAndGet()
         phase = Phase.MFI
         onStatus(CarPlayStatus.DiscoveringMfi)
-        val offlineDirectory = java.io.File(appContext.noBackupFilesDir, LocalMfiAuthenticationClient.DIRECTORY)
+        val offlineDirectory = java.io.File(
+            if (Build.VERSION.SDK_INT >= 21) appContext.noBackupFilesDir else appContext.filesDir,
+            LocalMfiAuthenticationClient.DIRECTORY,
+        )
         when (config.mfiTarget) {
             MfiTarget.LOCAL -> openLocalMfi(offlineDirectory)
             MfiTarget.USB_CH341 -> {
@@ -1505,7 +1537,7 @@ class CarPlayController(
             BluetoothRadioCheck.blockerForState(
                 adapterPresent = activeAdapter != null,
                 state = activeAdapter?.state,
-                pausedByDiPlay = BydBluetoothSuspend.isSuspendedByUs(appContext),
+                pausedByDiPlay = Build.VERSION.SDK_INT >= 24 && BydBluetoothSuspend.isSuspendedByUs(appContext),
             )?.let { throw BluetoothRadioCheck.failure(it) }
             val hotspotInfo = startWirelessHotspot(generation)
             if (isStaleWirelessRun(generation)) {
@@ -1588,7 +1620,7 @@ class CarPlayController(
 
             val adapter = currentBluetoothAdapter()
                 ?: throw BluetoothRadioCheck.failure(BluetoothRadioCheck.NO_ADAPTER)
-            val bluetoothRecoveryComplete = BydBluetoothSuspend.resumeAndWait(appContext, adapter)
+            val bluetoothRecoveryComplete = Build.VERSION.SDK_INT < 24 || BydBluetoothSuspend.resumeAndWait(appContext, adapter)
             if (adapter.state == BluetoothAdapter.STATE_TURNING_ON) {
                 awaitBluetoothEnabled(adapter, timeoutMillis = 3_000L)
             }
@@ -2399,7 +2431,7 @@ class CarPlayController(
                 permissionPollGeneration++
                 when (phase) {
                     Phase.REENUMERATION, Phase.IPHONE -> {
-                        val configuration = IphoneCarPlayConfiguration.find(result.device)
+                        val configuration = IphoneCarPlayConfiguration.find(result.device, requireUsbManager())
                         val carPlayMode = configuration?.let(IphoneCarPlayConfiguration::isCarPlayMode) == true
                         val sessionAlreadyStarted = WiredSessionMemory.startedOn(result.device.deviceName)
                         val action = WiredConfigurationAction.choose(
@@ -2617,15 +2649,15 @@ class CarPlayController(
     }
 
     private fun openNcm(device: UsbDevice): NcmUsbBridge {
-        val configuration = IphoneCarPlayConfiguration.find(device)
+        val configuration = IphoneCarPlayConfiguration.find(device, requireUsbManager())
             ?: throw IphoneUsbException.Protocol(
                 "iPhone exposes no CarPlay configuration for NCM",
             )
         val function = NcmFunctionDiscovery.find(configuration)
             ?: throw IphoneUsbException.Protocol("iPhone configuration does not expose an NCM function")
         debugLog(
-            "ncm config=${configuration.id} control=${function.control.id}/${function.control.alternateSetting}" +
-                " data=${function.data.id}/${function.data.alternateSetting}" +
+            "ncm config=${configuration.id} control=${function.control.id}/${function.controlAlternate}" +
+                " data=${function.data.id}/${function.dataAlternate}" +
                 " status=${function.statusIn?.address?.let { "0x${it.toString(16)}" } ?: "none"}" +
                 " in=0x${function.bulkIn.address.toString(16)} out=0x${function.bulkOut.address.toString(16)}",
         )
@@ -2737,7 +2769,8 @@ class CarPlayController(
 
             val ncmHostMac = ncm.hostMac ?: config.hostMac
             debugLog("ncm using hostMac=${ncmHostMac.macString()}")
-            if (!attachVpn(ncm, ncmHostMac)) {
+            val address = wiredAddress(config.linkLocal, ncmHostMac)
+            if (!attachVpn(ncm, ncmHostMac, address)) {
                 throw IphoneUsbException.DeviceUnavailable("Could not attach the NCM/VPN AirPlay transport")
             }
             ncmOwnedLocally = false
@@ -2750,7 +2783,7 @@ class CarPlayController(
             val mfi = mfiSession?.client
                 ?: throw IphoneUsbException.DeviceUnavailable("MFi coprocessor client is unavailable")
             val endpoint = Iap2WiredCarPlayEndpoint(
-                ipv6Addresses = listOf(config.linkLocal),
+                ipv6Addresses = listOf(address),
                 airPlayPort = vpnService?.boundPort() ?: airPlayConfig.port,
                 publicKey = identity.publicKeyHex,
                 sourceVersion = airPlayConfig.sourceVersion,
@@ -2771,7 +2804,7 @@ class CarPlayController(
                 )
             }
             // #1338: SYNs reached DiPlay but no session followed. Name where they went and what DiPlay answered.
-            val advertisedAddress = runCatching { InetAddress.getByName(config.linkLocal).address }.getOrNull()
+            val advertisedAddress = runCatching { InetAddress.getByName(address).address }.getOrNull()
             fun logConnectionAttempts() {
                 ncm.connectionAttemptSummary(advertisedAddress)?.let {
                     debugLog("wired start: NCM connection attempts $it")
@@ -3419,7 +3452,7 @@ class CarPlayController(
         else -> CONTROL_LOOP_TIMEOUT_MILLIS
     }
 
-    private fun attachVpn(ncm: NcmUsbBridge, hostMac: ByteArray): Boolean {
+    private fun attachVpn(ncm: NcmUsbBridge, hostMac: ByteArray, address: String): Boolean {
         onStatus(CarPlayStatus.AttachingNetwork)
         val service = awaitVpnService() ?: run {
             debugLog("wired VPN service bind failed")
@@ -3430,7 +3463,7 @@ class CarPlayController(
         val result = try {
             service.attach(
                 ncm = ncm,
-                linkLocal = config.linkLocal,
+                linkLocal = address,
                 hostMac = hostMac,
                 config = airPlayConfig,
                 identity = identity,
@@ -3555,6 +3588,11 @@ class CarPlayController(
                 causes.filterIsInstance<WirelessStartupException>().firstOrNull()?.reason,
                 causes.firstNotNullOfOrNull {
                     (it as? ConnectionFailureException)?.reason ?: (it as? WirelessStartupException)?.knownCause
+                },
+                when {
+                    causes.any { it is com.shilapi.xcertplay.network.MdnsBindFailure } -> StartupIssue.MDNS_BIND
+                    !wireless && causes.any { it is IphoneUsbException.TimedOut } -> StartupIssue.USB_TIMEOUT
+                    else -> null
                 }),
                 if (wireless) wirelessGeneration.get() else null)
         }

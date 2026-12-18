@@ -96,7 +96,7 @@
     <string name="safe_area_mapping_summary">Zone de sécurité : %1$d x %2$d à (%3$d, %4$d) dans %5$d x %6$d</string>
     <string name="settings_android9_compat">Les paramètres suivants ne sont pas disponibles et sont masqués sous Android 9 (API 28) :\n• Décodeur logiciel HEVC — le décodage matériel est utilisé à la place.</string>
     <string name="settings_mfi_address_hint">L’adresse doit commencer par http:// ou https://. Le jeton est facultatif et envoyé comme jeton d’autorisation de type Bearer.</string>
-    <string name="app_name">DiPlay</string>
+    <string name="app_name">HuaPlay</string>
     <string name="language_section_title">Langue</string>
     <string name="language_app_language">Langue de l’app</string>
     <string name="language_system_default">Langue du système</string>
@@ -106,7 +106,7 @@
     <string name="a_familiar_drive">Une conduite familière.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Une connexion Wi-Fi Direct précédente est toujours active. Réinitialisez-la pour vous connecter.</string>
     <string name="about">À propos</string>
-    <string name="about_diplay">À propos de DiPlay</string>
+    <string name="about_diplay">À propos de HuaPlay</string>
     <string name="active">Actif</string>
     <string name="advanced_audio_channel_mapping">Mappage avancé des canaux audio</string>
     <string name="airplay_icon">Icône AirPlay</string>
@@ -134,7 +134,7 @@
     <string name="automatic_map_setup_adb">Configuration automatique de la carte · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">La disponibilité dépend des paramètres de démarrage de votre autoradio.</string>
     <string name="back">Retour</string>
-    <string name="back_to_diplay">Retour à DiPlay</string>
+    <string name="back_to_diplay">Retour à HuaPlay</string>
     <string name="band">Bande</string>
     <string name="bluetooth_settings">Paramètres Bluetooth</string>
     <string name="byd_navigation">Navigation BYD</string>
@@ -198,7 +198,6 @@
     <string name="default_placeholder_icon">Icône de remplacement par défaut</string>
     <string name="diagnostic_report_saved">Rapport de diagnostic enregistré</string>
     <string name="diagnostics">Diagnostics</string>
-    <string name="diplay">DiPlay</string>
     <string name="discard_changes_and_exit_settings">Ignorer les modifications et quitter les paramètres</string>
     <string name="disconnect">Déconnecter</string>
     <string name="discovering_iphone">Recherche de l’iPhone</string>
@@ -261,7 +260,7 @@
     <string name="longest_height">Hauteur maximale</string>
     <string name="looking_for_your_paired_iphone">Recherche de votre iPhone associé…</string>
     <string name="made_possible_by_open_source">Rendu possible grâce à l’open source</string>
-    <string name="make_diplay_feel_right_for_your_car">Adaptez DiPlay à votre voiture.</string>
+    <string name="make_diplay_feel_right_for_your_car">Adaptez HuaPlay à votre voiture.</string>
     <string name="manual_hotspot">Point d’accès manuel</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Mode manuel : réglez ici le thème du combiné. La carte ne peut pas suivre la visibilité de la fiche sans l’accès aux données d’utilisation.</string>
     <string name="manufacturer">Constructeur</string>

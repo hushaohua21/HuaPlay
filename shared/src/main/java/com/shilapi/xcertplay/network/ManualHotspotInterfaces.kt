@@ -20,12 +20,29 @@ internal class ManualHotspotInterfaces(
     private val onDiagnostic: (String) -> Unit = {},
     private val configuredInterface: String? = null,
 ) : Closeable {
-    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val publicTethering = if (Build.VERSION.SDK_INT >= 36) PublicTethering(context) else null
     private var lastLegacyDiagnostic: String? = null
     private var lastOwnershipDiagnostic: String? = null
 
+    private fun readInterfaces() = runCatching {
+        Collections.list(NetworkInterface.getNetworkInterfaces()).mapNotNull { iface ->
+            runCatching {
+                if (iface.isLoopback) null else HotspotInterfaceSnapshot(
+                    iface.name, iface.index, iface.isUp, Collections.list(iface.inetAddresses),
+                    wirelessInterfaceName(iface.name) || File("/sys/class/net/${iface.name}/wireless").isDirectory,
+                )
+            }.getOrNull()
+        }
+    }.getOrDefault(emptyList())
+
     fun sample(): HotspotNetworkSnapshot {
+        // KitKat lacks Network handles. Only accept interfaces reported by tethering.
+        if (Build.VERSION.SDK_INT < 23) {
+            val observed = legacyApInterfaces()
+            return HotspotNetworkSnapshot(readInterfaces(), observed, null, null,
+                apEnabled = CarHotspotStatus.isEnabled(context), platformAp = observed)
+        }
         val before = runCatching { connectivity?.activeNetwork }
         val upstreams = runCatching {
             checkNotNull(connectivity)
@@ -38,18 +55,10 @@ internal class ManualHotspotInterfaces(
         val defaultName = runCatching {
             before.getOrNull()?.let { connectivity?.getLinkProperties(it)?.interfaceName }
         }.getOrNull()
-        val interfaces = runCatching {
-            Collections.list(NetworkInterface.getNetworkInterfaces()).mapNotNull { iface ->
-                runCatching {
-                    if (iface.isLoopback) null else HotspotInterfaceSnapshot(
-                        iface.name, iface.index, iface.isUp, Collections.list(iface.inetAddresses),
-                        wirelessInterfaceName(iface.name) || File("/sys/class/net/${iface.name}/wireless").isDirectory,
-                    )
-                }.getOrNull()
-            }
-        }.getOrDefault(emptyList())
+        val interfaces = readInterfaces()
         val apEnabled = CarHotspotStatus.isEnabled(context)
-        val observed = publicTethering?.interfaces ?: legacyApInterfaces()
+        val observed = (if (Build.VERSION.SDK_INT >= 36) publicTethering?.interfaces else null)
+            ?: legacyApInterfaces()
         val ap = apInterfaces(
             observed = observed,
             interfaces = interfaces,
@@ -144,7 +153,9 @@ internal class ManualHotspotInterfaces(
         ap
     }.getOrNull()
 
-    override fun close() { publicTethering?.close() }
+    override fun close() {
+        if (Build.VERSION.SDK_INT >= 36) publicTethering?.close()
+    }
 
     companion object {
         /** Interface that carried the car hotspot on the reference QUALCOMM CS11 unit (#573). */

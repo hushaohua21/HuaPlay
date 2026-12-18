@@ -1,6 +1,8 @@
 package com.shilapi.xcertplay.airplay
 
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
@@ -25,6 +27,12 @@ class AirPlayEventPeerTest {
 
     private val logs = CopyOnWriteArrayList<String>()
 
+    // The event-channel test compares peer addresses, so the client must reach the local
+    // listener directly even when the host JVM has a system SOCKS proxy.
+    private fun loopback(port: Int, host: String = "127.0.0.1") = Socket(Proxy.NO_PROXY).apply {
+        connect(InetSocketAddress(InetAddress.getByName(host), port), 3_000)
+    }
+
     private fun openEvent(session: AirPlaySession): Int {
         val method = AirPlaySession::class.java.getDeclaredMethod("openEvent")
         method.isAccessible = true
@@ -34,7 +42,7 @@ class AirPlayEventPeerTest {
     /** A session whose control peer is 127.0.0.1; [paired] gives it a pair-verify secret for the event keys. */
     private fun withSession(paired: Boolean = false, block: (AirPlaySession) -> Unit) {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { control ->
-            val client = Socket(InetAddress.getByName("127.0.0.1"), control.localPort)
+            val client = loopback(control.localPort)
             val accepted = control.accept()
             val session = AirPlaySession(
                 socket = client,
@@ -62,11 +70,11 @@ class AirPlayEventPeerTest {
     }
 
     @Test
-    fun aStrangerCannotTakeTheEventSlot() = withSession { session ->
+    fun aStrangerCannotTakeTheEventSlot() = withSession(paired = true) { session ->
         val port = openEvent(session)
-        Socket(InetAddress.getByName("::1"), port).use { Thread.sleep(500) }
+        loopback(port, "::1").use { awaitLog("airplay event rejected sender outside the control session") }
         try {
-            Socket(InetAddress.getByName("127.0.0.1"), port).use { Thread.sleep(500) }
+            loopback(port).use { awaitLog("airplay video event ready") }
         } catch (error: java.net.ConnectException) {
             fail("control peer could not connect after a stranger took the slot: $error")
         }
@@ -157,7 +165,7 @@ class AirPlayEventPeerTest {
     /** Connects to the event port as the iPhone, waits for the event keys, then runs [block] and closes. */
     private fun eventPeer(session: AirPlaySession, block: (Socket) -> Unit) {
         val port = openEvent(session)
-        Socket(InetAddress.getByName("127.0.0.1"), port).use { socket ->
+        loopback(port).use { socket ->
             awaitLog("airplay video event ready")
             block(socket)
         }
@@ -172,9 +180,8 @@ class AirPlayEventPeerTest {
     private fun Socket.write(bytes: ByteArray) = getOutputStream().run { write(bytes); flush() }
 
     @Test
-    fun theControlPeerIsAccepted() = withSession { session ->
-        val port = openEvent(session)
-        Socket(InetAddress.getByName("127.0.0.1"), port).use { Thread.sleep(500) }
+    fun theControlPeerIsAccepted() = withSession(paired = true) { session ->
+        eventPeer(session) { }
         assertTrue("control peer was not accepted: $logs", logs.any { it.contains("accepted from /127.0.0.1") })
     }
 }

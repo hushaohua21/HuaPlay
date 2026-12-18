@@ -1,6 +1,5 @@
 package com.shilapi.xcertplay.transport
 
-import android.hardware.usb.UsbConfiguration
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbEndpoint
@@ -27,8 +26,8 @@ object IphoneCarPlayConfiguration {
     private const val PREFERRED_USBMUX_OUT = 0x04
     private const val PREFERRED_USBMUX_IN = 0x85
 
-    fun find(device: UsbDevice): UsbConfiguration? {
-        val configurations = (0 until device.configurationCount).map(device::getConfiguration)
+    fun find(device: UsbDevice, manager: android.hardware.usb.UsbManager? = null): UsbConfiguration? {
+        val configurations = device.configurations(manager)
         val chosen = configurations.firstOrNull { usbMuxInterface(it) != null && hasCdcNcm(it) && hasAppleEthernet(it) }
             ?: configurations.firstOrNull { usbMuxInterface(it) != null && hasCdcNcm(it) }
         Log.i(
@@ -46,7 +45,7 @@ object IphoneCarPlayConfiguration {
     fun describe(configuration: UsbConfiguration): String =
         (0 until configuration.interfaceCount).joinToString(",") { index ->
             val usbInterface = configuration.getInterface(index)
-            "${usbInterface.id}/${usbInterface.alternateSetting}" +
+            "${usbInterface.id}/${configuration.alternateId(usbInterface)}" +
                 ":${usbInterface.interfaceClass.toString(16)}" +
                 ".${usbInterface.interfaceSubclass.toString(16)}" +
                 ".${usbInterface.interfaceProtocol.toString(16)}" +

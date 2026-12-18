@@ -52,11 +52,11 @@ class ScreenStream(
     @Volatile var endReason: String? = null
         private set
 
-    fun listen(listener: Listener): Int {
+    fun listen(listener: Listener, bindAddress: InetAddress = InetAddress.getByName("::")): Int {
         this.listener = listener
         val bound = ServerSocket()
         bound.reuseAddress = true
-        bound.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+        bound.bind(InetSocketAddress(bindAddress, 0))
         server = bound
         thread = Thread({ accept(bound) }, "airplay-screen").apply { isDaemon = true; start() }
         return bound.localPort

@@ -3,9 +3,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Optional local-only input. CI and ordinary source builds contain no accessory identity.
+// Clean checkouts can still build without a local accessory identity.
 val localAuthenticationAssets = providers.environmentVariable("DIPLAY_AUTH_ASSETS_DIR")
     .orNull?.let { file(it).canonicalFile }
+    ?: rootProject.file("asset").takeIf { it.resolve("offline-mfi").isDirectory }
+val authenticationPaths = listOf("offline-mfi/identity.pk8", "offline-mfi/certificate.p7b")
+
+// The repository's asset directory also contains artwork. Stage only the runtime pair.
+val stagedAuthentication = layout.buildDirectory.dir("generated/authentication").get().asFile
+val syncAuthentication by tasks.registering(Sync::class) {
+    localAuthenticationAssets?.let { from(it) { include(authenticationPaths) } }
+    into(stagedAuthentication)
+}
 
 android {
     namespace = "com.shilapi.xcertplay"
@@ -23,7 +32,7 @@ android {
     }
 
 
-    localAuthenticationAssets?.let { sourceSets.getByName("main").assets.srcDir(it) }
+    if (localAuthenticationAssets != null) sourceSets.getByName("main").assets.directories.add(stagedAuthentication.path)
 
     signingConfigs {
         create("release") {
@@ -73,48 +82,47 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-// No implicit import. Only the two explicitly selected local runtime assets are allowed.
-val credentialAssets = files(android.sourceSets.flatMap { source ->
-    source.assets.directories.map { directory ->
-        fileTree(directory) {
-            include("**/offline-mfi/**", "**/*.pk8", "**/*.p7b", "**/*.key",
-                "**/*.pem", "**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore")
-        }
+// Reject unexpected credentials in the source assets as well as the selected input.
+val credentialAssets = files((android.sourceSets.flatMap { it.assets.directories } +
+    listOfNotNull(localAuthenticationAssets)).map { directory ->
+    fileTree(directory) {
+        include("**/offline-mfi/**", "**/*.pk8", "**/*.p7b", "**/*.key",
+            "**/*.pem", "**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore")
     }
 })
 val rejectBundledCredentials by tasks.registering {
     group = "verification"
     description = "Reject unexpected credential files in APK assets."
+    dependsOn(syncAuthentication)
     val filesToCheck = credentialAssets
-    val allowed = localAuthenticationAssets?.let { dir ->
-        listOf("identity.pk8", "certificate.p7b").map { dir.resolve("offline-mfi/$it").canonicalFile }.toSet()
-    } ?: emptySet()
+    val allowed = localAuthenticationAssets?.let { input ->
+        listOf(input, stagedAuthentication).flatMap { dir ->
+            authenticationPaths.map { dir.resolve(it).canonicalFile }
+        }.toSet()
+    }.orEmpty()
     inputs.files(filesToCheck)
     doLast {
-        check(allowed.all { it.isFile }) { "Explicit local authentication assets are incomplete" }
+        check(allowed.all { it.isFile && it.length() > 0 }) { "Local authentication files are missing or empty" }
         val unexpected = filesToCheck.files.filter { it.canonicalFile !in allowed }
         check(unexpected.isEmpty()) { "Unexpected credential files in APK assets" }
     }
 }
 tasks.named("preBuild") { dependsOn(rejectBundledCredentials) }
 
-// Car-test packages must be standalone. Keep ordinary source/CI builds identity-free.
 val verifyStandaloneAuthentication by tasks.registering {
     group = "verification"
-    description = "Require the explicit runtime authentication input for a standalone car-test APK."
-    val directory = localAuthenticationAssets
+    description = "Require runtime authentication for a standalone car-test APK."
+    dependsOn(rejectBundledCredentials)
+    val configured = localAuthenticationAssets != null
     doLast {
-        check(directory != null) {
-            "Standalone car builds require DIPLAY_AUTH_ASSETS_DIR; assembleDebug alone is source-only."
+        check(configured) {
+            "Provide asset/offline-mfi or set DIPLAY_AUTH_ASSETS_DIR for standalone car builds."
         }
-        check(listOf("identity.pk8", "certificate.p7b").all {
-            directory.resolve("offline-mfi/$it").let { file -> file.isFile && file.length() > 0 }
-        }) { "Standalone CarPlay authentication files are missing or empty" }
     }
 }
 tasks.named("preBuild") { mustRunAfter(verifyStandaloneAuthentication) }
 tasks.register("assembleStandaloneDebug") {
     group = "build"
-    description = "Build a standalone car-test APK with explicitly provisioned authentication."
+    description = "Build a standalone car-test APK with local authentication."
     dependsOn(verifyStandaloneAuthentication, "assembleDebug")
 }

@@ -11,7 +11,6 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.spec.PKCS8EncodedKeySpec
 import javax.net.ssl.KeyManagerFactory
-import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.X509TrustManager
 
@@ -22,6 +21,11 @@ import javax.net.ssl.X509TrustManager
  * It must not be reused for internet or general-purpose TLS connections.
  */
 object LockdownTlsEngineFactory {
+    internal fun protocols(api: Int, supported: Array<String>): Array<String> {
+        val requested = if (api in 1..20) listOf("TLSv1.2") else listOf("TLSv1.3", "TLSv1.2")
+        return requested.filter { it in supported }.toTypedArray()
+    }
+
     @Throws(GeneralSecurityException::class)
     fun create(pairRecord: LockdownPairRecord): SSLEngine {
         val password = charArrayOf('l', 'o', 'c', 'k', 'd', 'o', 'w', 'n')
@@ -40,15 +44,22 @@ object LockdownTlsEngineFactory {
                 load(null, password)
                 setKeyEntry(KEY_ALIAS, privateKey, password, arrayOf(certificate))
             }
-            val keyManagers = KeyManagerFactory.getInstance("PKIX").apply {
+            // Use the platform's client key selector with the bundled USB provider on KitKat.
+            val algorithm = if (android.os.Build.VERSION.SDK_INT < 24) KeyManagerFactory.getDefaultAlgorithm() else "PKIX"
+            val keyManagers = KeyManagerFactory.getInstance(algorithm).apply {
                 init(keyStore, password)
             }.keyManagers
-            val context = SSLContext.getInstance("TLS").apply {
+            val context = lockdownSslContext().apply {
                 init(keyManagers, arrayOf(UsbLockdownTrustManager), null)
             }
             return context.createSSLEngine(PEER_HOST, PEER_PORT).apply {
                 useClientMode = true
-                sslParameters = sslParameters.apply { endpointIdentificationAlgorithm = null }
+                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    sslParameters = sslParameters.apply { endpointIdentificationAlgorithm = null }
+                }
+                val allowed = protocols(android.os.Build.VERSION.SDK_INT, supportedProtocols)
+                if (allowed.isEmpty()) throw GeneralSecurityException("No compatible USB TLS protocol")
+                enabledProtocols = allowed
             }
         } finally {
             password.fill('\u0000')

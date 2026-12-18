@@ -46,6 +46,7 @@ internal object TcpLiveness {
         findAndroid7Setter: () -> IntSocketOption,
     ) {
         socket.keepAlive = true
+        if (Build.VERSION.SDK_INT < 21) return
         if (Build.VERSION.SDK_INT < 26) {
             diagnostic(tuneAndroid7(socket, findAndroid7Setter))
             return

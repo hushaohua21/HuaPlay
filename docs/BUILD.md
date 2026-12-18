@@ -61,7 +61,7 @@ On Windows, use `gradlew.bat` in place of `./gradlew` in the commands below.
 
 ## Build the main app
 
-For a source build without runtime authentication assets:
+Run the debug build from the repository root.
 
 ```sh
 ./gradlew :mobile:assembleDebug
@@ -76,7 +76,8 @@ mobile/build/outputs/apk/debug/mobile-debug.apk
 The debug application ID is `com.shihab.diplay.hudtest`.
 The release application ID is `com.shihab.diplay`.
 
-The source APK contains no accessory identity unless you supply runtime authentication assets.
+Debug and release builds include the local identity from `asset/offline-mfi/` when present.
+A clean checkout without local assets or an override builds without an identity.
 Standalone CarPlay needs these assets to connect to an iPhone.
 Use the car-test procedure below for that purpose.
 Tests generate synthetic identities at runtime.
@@ -108,10 +109,10 @@ That workflow also checks and builds the `home` and `maphost` applications.
 
 ## Build a standalone car-test APK
 
-Prepare an external directory with these runtime authentication files:
+Place the two local files under the repository root as shown below.
 
 ```text
-runtime-assets/
+asset/
 └── offline-mfi/
     ├── identity.pk8
     └── certificate.p7b
@@ -121,11 +122,11 @@ Use only the intended runtime files in this directory.
 Keep the directory and its private key outside Git.
 The build rejects unexpected credential containers in APK assets.
 
-1. Set `DIPLAY_AUTH_ASSETS_DIR` to the absolute directory path.
-2. Run the standalone debug task.
+To override the default, set `DIPLAY_AUTH_ASSETS_DIR` to the absolute path of the parent of `offline-mfi/`.
+Anyone with the built APK can extract the private key.
 
 ```sh
-DIPLAY_AUTH_ASSETS_DIR=/absolute/path/to/runtime-assets ./gradlew :mobile:assembleStandaloneDebug
+./gradlew :mobile:assembleStandaloneDebug
 ```
 
 The task stops if either required file is absent or empty.
@@ -146,7 +147,7 @@ Set these environment variables locally:
 
 | Variable | Value |
 | --- | --- |
-| `DIPLAY_AUTH_ASSETS_DIR` | Absolute path to the runtime assets directory |
+| `DIPLAY_AUTH_ASSETS_DIR` | Optional override for the default `asset/` directory |
 | `ANDROID_KEYSTORE_PATH` | Path to your Android signing keystore |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | Signing key alias |
@@ -178,5 +179,5 @@ The retired `build-beta.py` helper is no longer part of the build procedure.
 | A required SDK or NDK package is absent | Install the listed package with SDK Manager. |
 | Java or Gradle JDK version is incorrect | Set the terminal JDK and Android Studio Gradle JDK to Java 25. |
 | Source APK cannot start standalone CarPlay | Supply runtime authentication assets. Use `:mobile:assembleStandaloneDebug`. |
-| Standalone task reports missing authentication files | Check the external directory path and both required files. |
+| Standalone task reports missing authentication files | Check the selected directory path and both required files. |
 | Android rejects an app update | Use the same application ID and signing key as the installed app. |

@@ -103,7 +103,7 @@
     <string name="a_familiar_drive">Un trayecto familiar.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Hay una conexión Wi-Fi Direct anterior todavía en ejecución. Restablécela para conectarte.</string>
     <string name="about">Acerca de</string>
-    <string name="about_diplay">Acerca de DiPlay</string>
+    <string name="about_diplay">Acerca de HuaPlay</string>
     <string name="active">Activo</string>
     <string name="advanced_audio_channel_mapping">Asignación avanzada de canales de audio</string>
     <string name="airplay_icon">Icono de AirPlay</string>
@@ -128,7 +128,7 @@
     <string name="automatic_map_setup_adb">Configuración automática del mapa · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">La disponibilidad depende de los ajustes de inicio de tu unidad principal.</string>
     <string name="back">Atrás</string>
-    <string name="back_to_diplay">Volver a DiPlay</string>
+    <string name="back_to_diplay">Volver a HuaPlay</string>
     <string name="band">Banda</string>
     <string name="bluetooth_settings">Ajustes de Bluetooth</string>
     <string name="byd_navigation">Navegación BYD</string>
@@ -251,7 +251,7 @@
     <string name="longest_height">Altura máxima</string>
     <string name="looking_for_your_paired_iphone">Buscando tu iPhone emparejado…</string>
     <string name="made_possible_by_open_source">Hecho posible por el código abierto</string>
-    <string name="make_diplay_feel_right_for_your_car">Haz que DiPlay encaje con tu coche.</string>
+    <string name="make_diplay_feel_right_for_your_car">Haz que HuaPlay encaje con tu coche.</string>
     <string name="manual_hotspot">Punto de acceso manual</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Modo manual: ajusta aquí el tema del cuadro. El mapa no puede seguir la visibilidad de las tarjetas sin el permiso de uso.</string>
     <string name="manufacturer">Fabricante</string>

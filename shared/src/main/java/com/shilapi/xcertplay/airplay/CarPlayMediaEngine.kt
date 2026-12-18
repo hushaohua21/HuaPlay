@@ -102,7 +102,7 @@ class CarPlayMediaEngine(
     private val bufferedStreams = ConcurrentHashMap<AirPlaySession, BufferedStream>()
     private val microphoneScheduler by lazy {
         ScheduledThreadPoolExecutor(1) { task -> Thread(task, "carplay-mic-start").apply { isDaemon = true } }.apply {
-            removeOnCancelPolicy = true
+            if (android.os.Build.VERSION.SDK_INT >= 21) removeOnCancelPolicy = true
             setKeepAliveTime(MICROPHONE_SCHEDULER_IDLE_SECONDS, TimeUnit.SECONDS)
             allowCoreThreadTimeOut(true)
         }
@@ -200,10 +200,18 @@ class CarPlayMediaEngine(
                     session.close()
                 }
             },
+            session.streamBindAddress,
         )
         streams.put(streamKey, screen)?.close()
         sink.onScreenStreamActive(type, true)
         return port
+    }
+
+    // Serialize a late first packet or scheduled start with the matching teardown. Synchronize
+    // on the individual config, so other streams need not wait for a recorder to start.
+    private fun stopMicrophone(key: StreamKey) {
+        val config = pendingMicrophone.remove(key) ?: return
+        synchronized(config) { sink.onMicrophoneStopped(AudioStreamId(key.type, key.audioType)) }
     }
 
     override fun onAudio(session: AirPlaySession, type: Int, stream: Map<String, Any?>): Map<String, Any?>? {
@@ -215,7 +223,7 @@ class CarPlayMediaEngine(
         streams.remove(streamKey)?.close()
         audioMeta.remove(streamKey)
         audioCaptures.remove(streamKey)?.close()
-        if (pendingMicrophone.remove(streamKey) != null) sink.onMicrophoneStopped(streamId)
+        stopMicrophone(streamKey)
         sink.onAudioStopped(streamId)
 
         val key = outputKey(session, stream) ?: return null
@@ -249,7 +257,15 @@ class CarPlayMediaEngine(
         val capture = audioCaptureDirectory?.let { AudioPacketCapture(it, type) }
         if (capture != null) audioCaptures[streamKey] = capture
         val clockProbe = RtpClockProbe()
-        val microphoneStart = microphone?.let { config -> MicrophoneStart { sink.onMicrophoneStarted(streamId, config) } }
+        val microphoneStart = microphone?.let { config ->
+            MicrophoneStart {
+                synchronized(config) {
+                    if (!session.isClosed && pendingMicrophone[streamKey] === config) {
+                        sink.onMicrophoneStarted(streamId, config)
+                    }
+                }
+            }
+        }
         val audio = AudioStream(key, type, session::logDebug)
         val (dataPort, controlPort) = audio.listen(
             object : AudioStream.Listener {
@@ -284,18 +300,13 @@ class CarPlayMediaEngine(
                     capture?.record(wire, rtp, sample, error)
                 }
             },
+            session.streamBindAddress,
         )
         streams[streamKey] = audio
         audioMeta[streamKey] = meta
         if (microphoneStart != null && MicrophoneStart.startsWithoutDownlink(audioType)) {
             microphoneStart.scheduleSilentStart(microphoneScheduler, MicrophoneStart.SILENT_START_MILLIS) { startNow ->
-                // Atomic with TEARDOWN, which removes the pending entry before it stops the microphone.
-                var started = false
-                pendingMicrophone.computeIfPresent(streamKey) { _, pending ->
-                    if (pending === microphone) started = startNow()
-                    pending
-                }
-                if (started) {
+                if (pendingMicrophone[streamKey] === microphone && startNow()) {
                     session.logDebug(
                         "Audio: microphone started without downlink audio type=$type audioType=$audioType " +
                             "afterMs=${MicrophoneStart.SILENT_START_MILLIS}",
@@ -573,7 +584,7 @@ class CarPlayMediaEngine(
         val tornDown = streams.keys.filter { it.session === session && it.type == type }
         tornDown.forEach { key ->
             val streamId = AudioStreamId(key.type, key.audioType)
-            if (pendingMicrophone.remove(key) != null) sink.onMicrophoneStopped(streamId)
+            stopMicrophone(key)
             audioMeta.remove(key)
             audioCaptures.remove(key)?.close()
             // BufferedAudioStream owns serialized sink cleanup; stopping it first from here
@@ -602,8 +613,8 @@ class CarPlayMediaEngine(
             .filter { isScreenStreamType(it.type) }
             .forEach { sink.onScreenStreamActive(it.type, false) }
         sessionStreams.forEach { streams.remove(it)?.close() }
-        audioMeta.clear()
-        pendingMicrophone.clear()
+        audioMeta.keys.filter { it.session === session }.forEach { audioMeta.remove(it) }
+        pendingMicrophone.keys.filter { it.session === session }.forEach(::stopMicrophone)
         audioCaptures.values.forEach(AudioPacketCapture::close)
         audioCaptures.clear()
     }
@@ -700,6 +711,7 @@ class CarPlayMediaEngine(
             codec = format.codec,
             bitrate = if (format.codec == AudioCodecKind.OPUS) opusBitrate else null,
             opusClockRate = MicrophoneConfig.opusClockRate(formatBits),
+            useUsbRelay = session.usbPorts != null,
         )
     }
 

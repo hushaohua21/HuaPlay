@@ -134,6 +134,7 @@ class AirPlaySession(
     private val touchSendFailureLogged = AtomicBoolean(false)
     // Only the controller's single touch thread calls sendTouch.
     private val touchSlots = AirPlayTouchSlots(AirPlayHid.TOUCH_CONTACTS)
+    internal var usbPorts: com.shilapi.xcertplay.network.UsbSessionPorts? = null
     private val ntp = NtpClock()
     private var keepAliveSocket: DatagramSocket? = null
     private var keepAliveThread: Thread? = null
@@ -191,6 +192,7 @@ class AirPlaySession(
         videoControlStreamIds = emptySet()
         mainScreenToken = null
         clearClusterContent()
+        usbPorts?.close()
         safeClose(socket)
         try {
             media.onSessionClosed(this)
@@ -764,6 +766,7 @@ class AirPlaySession(
             val stream = asMap(entry) ?: continue
             val type = long(stream["type"])?.toInt() ?: continue
             debugLog("airplay SETUP stream type=$type payload=$stream")
+            val before = result.size
             when (type) {
                 STREAM_TYPE_MAIN_SCREEN, STREAM_TYPE_ALT_SCREEN -> {
                     val port = media.onScreen(this, type, stream)
@@ -825,6 +828,16 @@ class AirPlaySession(
                     }
                 }
                 else -> debugLog("airplay unsupported stream type=$type")
+            }
+            if (usbPorts != null && result.size > before) {
+                val response = result.last() as Map<*, *>
+                val udp = type == STREAM_TYPE_MAIN_AUDIO || type == STREAM_TYPE_ALT_AUDIO ||
+                    type == STREAM_TYPE_MAIN_HIGH_AUDIO
+                (response["dataPort"] as? Number)?.let {
+                    usbPorts?.remove(type)
+                    usbPorts?.publish(it.toInt(), udp, type)
+                }
+                (response["controlPort"] as? Number)?.let { usbPorts?.publish(it.toInt(), true, type) }
             }
         }
         return result
@@ -907,6 +920,7 @@ class AirPlaySession(
         // Restore wheel input before releasing media resources, which may take time to close.
         if (types == null || STREAM_TYPE_MAIN_SCREEN in types) mainScreenToken = null
         if (types == null || STREAM_TYPE_ALT_SCREEN in types) clearClusterContent()
+        usbPorts?.let { ports -> (types ?: activeStreams).forEach { ports.remove(it) } }
         if (types == null) {
             activeStreams.toList().forEach { media.onTeardown(this, it) }
             activeStreams.clear()
@@ -922,17 +936,27 @@ class AirPlaySession(
         listener.onCornerMask(this, png.copyOf(), config.main.widthPixels)
     }
 
+    // KitKat libcore rejects the IPv6 wildcard on CS11. The USB relay is local to ::1.
+    internal val streamBindAddress: InetAddress
+        get() = when {
+            usbPorts != null -> InetAddress.getByName("::1")
+            android.os.Build.VERSION.SDK_INT in 19..20 && localAddress != null -> localAddress
+            else -> InetAddress.getByName("::")
+        }
+
     private fun openTiming(peerPort: Int): Int {
-        val port = ntp.listen()
-        if (peerPort > 0) peerAddress?.let { ntp.start(it, peerPort) }
+        val port = ntp.listen(streamBindAddress)
+        val destination = usbPorts?.publish(port, true, peer = peerPort) ?: peerPort
+        if (peerPort > 0) peerAddress?.let { ntp.start(it, destination) }
         return port
     }
 
     private fun openKeepAlive(): Int {
         val socket = DatagramSocket(null)
         socket.reuseAddress = true
-        socket.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+        socket.bind(InetSocketAddress(streamBindAddress, 0))
         keepAliveSocket = socket
+        usbPorts?.publish(socket.localPort, true)
         keepAliveThread = Thread({ runKeepAlive(socket) }, "airplay-keepalive").apply {
             isDaemon = true
             start()
@@ -952,8 +976,9 @@ class AirPlaySession(
     }
 
     private fun openEvent(): Int {
-        val server = ServerSocket(0, 50, InetAddress.getByName("::"))
+        val server = ServerSocket(0, 50, streamBindAddress)
         eventServer = server
+        usbPorts?.publish(server.localPort, false)
         spawnEvent("airplay-event-accept") { acceptEvent(server) }
         return server.localPort
     }

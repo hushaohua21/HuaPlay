@@ -66,6 +66,7 @@ class CarPlayVpnService : VpnService() {
     @Volatile private var attachment: AirPlayAttachment? = null
     private var serverSocket: ServerSocket? = null
     private var additionalServers: List<ServerSocket> = emptyList()
+    private var directUsb: UsbIpStack? = null
     private var bridge: Ipv6NcmBridge? = null
     private var tun: ParcelFileDescriptor? = null
     private var attachGeneration = 0
@@ -101,29 +102,38 @@ class CarPlayVpnService : VpnService() {
             }
             require(hostMac.size == 6) { "hostMac must be 6 bytes" }
 
-            val tunFd = Builder()
-                .addAddress(linkLocal, LINK_PREFIX)
-                .addRoute(LINK_LOCAL_ROUTE, LINK_PREFIX)
-                .setSession(SESSION_NAME)
-                .setMtu(TUN_MTU)
-                .setBlocking(true)
-                // An empty app list routes every UID through this VPN. Scope it before establish;
-                // rejection must reach the existing attachment cleanup, never an unscoped retry.
-                .addAllowedApplication(packageName)
-                .establish()
-                ?: throw IOException("VpnService.establish returned null")
-            tun = tunFd
-
-            val ipv6Bridge = Ipv6NcmBridge(ncm, tunFd, hostMac, address.address) { error ->
+            val direct = directUsbStack(ncm, hostMac, address.address) { error ->
                 onTransportError(generation, listener, error)
             }
-            ipv6Bridge.start()
-            bridge = ipv6Bridge
+            if (direct != null) {
+                directUsb = direct
+                startAirPlayServer(generation, AirPlayAttachment(
+                    InetAddress.getByName("::1"), config.copy(port = 0), identity, pairings, mfi, listener, media,
+                ))
+                val port = checkNotNull(boundPort())
+                direct.publishTcp(port)
+                direct.start(config.deviceName, port, CarPlayBonjourProtocol.airPlayTxtRecords(config, identity))
+            } else {
+                val tunFd = Builder()
+                    .addAddress(linkLocal, LINK_PREFIX)
+                    .addRoute(LINK_LOCAL_ROUTE, LINK_PREFIX)
+                    .setSession(SESSION_NAME)
+                    .setMtu(TUN_MTU)
+                    .establishUsbTunnel(packageName)
+                    ?: throw IOException("VpnService.establish returned null")
+                tun = tunFd
 
-            startAirPlayServer(
-                generation,
-                AirPlayAttachment(scopedToTunnel(address, listener), config, identity, pairings, mfi, listener, media),
-            )
+                val ipv6Bridge = Ipv6NcmBridge(ncm, tunFd, hostMac, address.address) { error ->
+                    onTransportError(generation, listener, error)
+                }
+                ipv6Bridge.start()
+                bridge = ipv6Bridge
+
+                startAirPlayServer(
+                    generation,
+                    AirPlayAttachment(scopedToTunnel(address, listener), config, identity, pairings, mfi, listener, media),
+                )
+            }
             AttachResult.Started
         } catch (error: Exception) {
             releaseLocked()
@@ -336,6 +346,7 @@ class CarPlayVpnService : VpnService() {
                         },
                         media = current.media,
                     ).also {
+                        it.usbPorts = directUsb?.let(::UsbSessionPorts)
                         it.controlBodyBudget = controlBodyBudget
                         addSession(it)
                     }
@@ -407,6 +418,8 @@ class CarPlayVpnService : VpnService() {
         additionalServers.forEach { it.close() }
         additionalServers = emptyList()
         closeSessionsLocked()
+        directUsb?.close()
+        directUsb = null
         bridge?.close()
         bridge = null
         tun?.close()

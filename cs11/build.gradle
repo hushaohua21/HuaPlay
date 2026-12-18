@@ -1,0 +1,150 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Compile the protocol sources against the KitKat adapters, without the modern UI,
+// Android Auto library or API 24 native libraries.
+def protocol = tasks.register('syncProtocol', Sync) {
+    from('../shared/src/main/java') {
+        exclude '**/shared/**', '**/media/**', '**/AudioFocusRequestCompat.kt',
+                '**/hud/BydAmbient*.kt', '**/hud/AmbientWorkerOwnerLock.kt', '**/hud/BydCarMusicRhythm.kt',
+                '**/hud/BydBootStartRepair.kt', '**/network/HotspotJoin*.kt',
+                '**/PlatformUsb.kt', '**/PlatformTunnel.kt', '**/ExistingWifiManager.kt'
+    }
+    from('../shared/src/main/java') {
+        include '**/media/AudioChannelMapping.kt', '**/media/NavigationAudioGain.kt', '**/media/SoftwareOpusEncoder.kt', '**/media/MicrophoneOpusEncoder.kt',
+                '**/media/CarPlayPlaybackStatus.kt', '**/media/CarPlayTouchMapper.kt',
+                '**/media/CarPlayVideoLayout.kt', '**/media/MediaCodecSupport.kt', '**/media/TouchLatencyProbe.kt'
+    }
+    from('../common/src/main/java') {
+        include '**/CarPlayBlackCornerOverlay.kt', '**/IphoneCornerMask.kt',
+                '**/CarPlayNightMode.kt', '**/AndroidAmbientLight.kt', '**/AmbientLightThreshold.kt',
+                '**/CarPlayPicture.kt', '**/CarPlayRemoteKeys.kt', '**/AirPlayIconSizing.kt'
+    }
+    into layout.buildDirectory.dir('generated/protocol')
+}
+
+// KitKat RemoteViews require raster resources. Let AGP render the shared vectors for pre-21.
+def widgetArtwork = tasks.register('syncWidgetArtwork', Sync) {
+    from('../common/src/main/res') {
+        include 'drawable/ic_maneuver_*.xml', 'drawable/widget_navigation_background.xml'
+    }
+    into layout.buildDirectory.dir('generated/widget-artwork')
+}
+
+def overrideDir = providers.environmentVariable('DIPLAY_AUTH_ASSETS_DIR').orNull
+def defaultDir = rootProject.file('asset')
+def auth = overrideDir != null ? file(overrideDir) :
+        (new File(defaultDir, 'offline-mfi').isDirectory() ? defaultDir : null)
+def credentials = ['offline-mfi/identity.pk8', 'offline-mfi/certificate.p7b']
+def authentication = tasks.register('syncAuthentication', Sync) {
+    if (auth != null) {
+        from(auth) { include credentials }
+    }
+    into layout.buildDirectory.dir('generated/authentication')
+}
+
+android {
+    namespace 'com.shilapi.xcertplay.cs11'
+    compileSdk 37
+    ndkVersion '25.2.9519653'
+    externalNativeBuild.ndkBuild.path = file('src/main/jni/Android.mk')
+    defaultConfig {
+        applicationId 'com.shihab.diplay.cs11'
+        minSdk 19
+        ndk { abiFilters 'armeabi-v7a', 'x86' }
+        targetSdk 37
+        vectorDrawables.useSupportLibrary = false
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi']
+        versionCode 9
+        versionName '0.9-experimental'
+        multiDexEnabled true
+    }
+    testOptions.unitTests.includeAndroidResources = true
+    sourceSets.main.res.srcDir 'build/generated/widget-artwork'
+    sourceSets.main.res.srcDir rootProject.file("asset/huaplay/res")
+    sourceSets.main.kotlin.srcDir 'build/generated/protocol'
+    sourceSets.main.java.srcDir 'build/generated/protocol'
+    if (auth != null) sourceSets.main.assets.srcDir 'build/generated/authentication'
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    packaging.resources.excludes += ['META-INF/versions/**', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA']
+}
+dependencies {
+    implementation 'androidx.multidex:multidex:2.0.1'
+    implementation 'androidx.annotation:annotation:1.11.0'
+    implementation libs.bouncycastle
+    implementation "org.conscrypt:conscrypt-android:2.5.2"
+    implementation libs.jmdns
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    testImplementation libs.junit
+    // 4.12 supplies an Android 4.4 sandbox. Its bundled ASM predates JDK 25.
+    testImplementation 'org.robolectric:robolectric:4.12.2'
+    testImplementation 'org.ow2.asm:asm:9.8'
+}
+def selected = auth != null ? credentials.collect { new File(auth, it) } : []
+def checkAuthentication = tasks.register('checkAuthentication') {
+    inputs.files(selected)
+    doLast {
+        if (!selected.every { it.isFile() && it.length() > 0 && it.length() <= 16384 }) {
+            throw new GradleException('Expected both local authentication files in offline-mfi (1–16384 bytes each)')
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn protocol, checkAuthentication, authentication, widgetArtwork }
+
+// Keep third-party source out of the repository. The archive is pinned before extraction.
+def lwipVersion = 'STABLE-2_2_1_RELEASE'
+def lwipHash = 'ce0b7461c0ad9602c376f0bf07c5eb7253b48c7bf66f011c6bf3e2a96731c539'
+def archive = new File(gradle.gradleUserHomeDir, "caches/huaplay/lwip-${lwipHash}.tar.gz")
+def lwipSource = layout.buildDirectory.dir('native/lwip')
+def archives = project.objects.newInstance(LwipTools).archives
+def fileOps = project.objects.newInstance(LwipTools).files
+def prepareLwip = tasks.register('prepareLwip') {
+    inputs.property('sha256', lwipHash)
+    outputs.dir(lwipSource)
+    doLast {
+        def digest = { File f -> java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() }
+        if (!archive.exists() || digest(archive) != lwipHash) {
+            archive.parentFile.mkdirs()
+            def tmp = File.createTempFile('lwip-', '.tar.gz', archive.parentFile)
+            try {
+                def url = new URI("https://codeload.github.com/lwip-tcpip/lwip/tar.gz/refs/tags/${lwipVersion}").toURL()
+                url.withInputStream(connectTimeout: 15000, readTimeout: 30000) { input ->
+                    tmp.withOutputStream { out -> out << input }
+                }
+                if (digest(tmp) != lwipHash) throw new GradleException('lwIP source checksum mismatch')
+                java.nio.file.Files.move(tmp.toPath(), archive.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } finally { tmp.delete() }
+        }
+        fileOps.sync {
+            from(archives.tarTree(archives.gzip(archive))) {
+                include "lwip-${lwipVersion}/src/**"
+                eachFile { path = path.substring(path.indexOf('/') + 1) }
+                includeEmptyDirs = false
+            }
+            into(lwipSource)
+        }
+    }
+}
+tasks.configureEach {
+    if (name.startsWith('configureNdkBuild') || name.startsWith('buildNdkBuild') || name == 'preBuild') dependsOn prepareLwip
+}
+abstract class LwipTools {
+    @javax.inject.Inject abstract org.gradle.api.file.ArchiveOperations getArchives()
+    @javax.inject.Inject abstract org.gradle.api.file.FileSystemOperations getFiles()
+}
+
+// Robolectric needs the desktop JNI implementation. The Android .so cannot run on a Mac.
+// 2.6.2 includes the macOS arm64 binary absent from 2.5.2.
+configurations.configureEach {
+    if (name.endsWith("UnitTestRuntimeClasspath")) {
+        exclude group: 'org.conscrypt', module: 'conscrypt-android'
+    }
+}
+dependencies {
+    testRuntimeOnly 'org.conscrypt:conscrypt-openjdk-uber:2.6.2'
+}

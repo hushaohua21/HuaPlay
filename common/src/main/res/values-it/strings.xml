@@ -104,7 +104,7 @@
     <string name="a_familiar_drive">Una guida familiare.</string>
     <string name="a_previous_wi_fi_direct_connection_is_still_running_reset">Una precedente connessione Wi-Fi Direct è ancora attiva. Reimpostala per connetterti.</string>
     <string name="about">Info</string>
-    <string name="about_diplay">Informazioni su DiPlay</string>
+    <string name="about_diplay">Informazioni su HuaPlay</string>
     <string name="active">Attivo</string>
     <string name="advanced_audio_channel_mapping">Mappatura avanzata dei canali audio</string>
     <string name="airplay_icon">Icona AirPlay</string>
@@ -132,7 +132,7 @@
     <string name="automatic_map_setup_adb">Configurazione automatica della mappa · ADB</string>
     <string name="availability_depends_on_your_head_unit_s_startup_settings">La disponibilità dipende dalle impostazioni di avvio della head unit.</string>
     <string name="back">Indietro</string>
-    <string name="back_to_diplay">Torna a DiPlay</string>
+    <string name="back_to_diplay">Torna a HuaPlay</string>
     <string name="band">Banda</string>
     <string name="bluetooth_settings">Impostazioni Bluetooth</string>
     <string name="byd_navigation">Navigazione BYD</string>
@@ -255,7 +255,7 @@
     <string name="longest_height">Altezza maggiore</string>
     <string name="looking_for_your_paired_iphone">Ricerca dell’iPhone associato…</string>
     <string name="made_possible_by_open_source">Reso possibile dall’open source</string>
-    <string name="make_diplay_feel_right_for_your_car">Rendi DiPlay perfetto per la tua auto.</string>
+    <string name="make_diplay_feel_right_for_your_car">Rendi HuaPlay perfetto per la tua auto.</string>
     <string name="manual_hotspot">Hotspot manuale</string>
     <string name="manual_mode_match_the_cluster_theme_here_the_map_cannot_fo">Modalità manuale: adatta qui il tema del quadro strumenti. Senza l’accesso ai dati di utilizzo, la mappa non può seguire la visibilità delle schede.</string>
     <string name="manufacturer">Produttore</string>

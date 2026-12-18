@@ -2,6 +2,7 @@ package com.shilapi.xcertplay
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.Build
 import com.shilapi.xcertplay.airplay.AirPlayConfig
 import com.shilapi.xcertplay.airplay.AirPlayDisplayConfig
 import com.shilapi.xcertplay.airplay.AirPlayIdentity
@@ -12,6 +13,7 @@ import com.shilapi.xcertplay.airplay.AirPlayMediaHandler
 import com.shilapi.xcertplay.airplay.PairingStore
 import java.net.ServerSocket
 import java.io.IOException
+import java.net.BindException
 import java.net.Inet6Address
 import java.net.InetAddress
 import javax.jmdns.JmDNS
@@ -130,11 +132,13 @@ class CarPlayBonjourDualStackTest {
                         override fun onSessionActive(session: com.shilapi.xcertplay.airplay.AirPlaySession) { activeSessions++ }
                     }, object : AirPlayMediaHandler {}, extras))
                 for (address in listOf(InetAddress.getByName("::1")) + extras) {
-                    java.net.Socket(address, service.boundPort()!!).use { socket ->
+                    java.net.Socket(java.net.Proxy.NO_PROXY).use { socket ->
+                        socket.connect(java.net.InetSocketAddress(address, service.boundPort()!!), 3000)
                         socket.soTimeout = 3000
                         socket.getOutputStream().write("GET /info HTTP/1.1\r\nHost: test\r\n\r\n".toByteArray())
                         val input = socket.getInputStream().bufferedReader(Charsets.ISO_8859_1)
-                        assertEquals("HTTP/1.1 200 OK", input.readLine())
+                        val status = input.readLine()
+                        assertEquals("address=$address extras=$extras events=$events", "HTTP/1.1 200 OK", status)
                         var length = 0
                         while (true) {
                             val line = input.readLine()
@@ -201,6 +205,35 @@ class CarPlayBonjourDualStackTest {
             assertFalse(service.isAttached())
             service.detach()
         } finally { controller.destroy() }
+    }
+
+    @Test fun kitKatKeepsThePrimaryRegistryOnlyWhenTheSecondarySocketCannotBind() {
+        setup()
+        `when`(context.getSystemService(Context.WIFI_SERVICE)).thenReturn(wifi)
+        val first = mock(JmDNS::class.java)
+        val sdk = Build.VERSION.SDK_INT
+        try {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", 19)
+            mockStatic(JmDNS::class.java).use { factory ->
+                factory.`when`<JmDNS> { JmDNS.create(ipv4, "carplay-020000000002") }.thenReturn(first)
+                factory.`when`<JmDNS> { JmDNS.create(ipv6, "carplay-020000000002") }.thenThrow(BindException())
+                CarPlayBonjour(context, config, identity, ipv4.hostAddress, true,
+                    additionalAddresses = listOf(ipv6)).use { bonjour ->
+                    bonjour.start()
+                    assertTrue(bonjour.diagnosticSnapshot().endsWith("mdnsFamilies=IPv4"))
+                    verify(first).registerService(any(ServiceInfo::class.java))
+                    verify(first, never()).close()
+                    verify(lock, never()).release()
+                }
+                verify(first).close()
+                verify(lock).release()
+                val unavailable = CarPlayBonjour(context, config, identity, ipv6.hostAddress, true)
+                assertThrows(BindException::class.java) { unavailable.start() }
+                verify(lock, times(2)).release()
+            }
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
+        }
     }
 
     @Test fun secondRegistryFailureCleansUpTheFirstAndMulticastLock() {
