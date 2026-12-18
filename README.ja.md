@@ -4,16 +4,16 @@
 
 [简体中文](README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · 日本語
 
-HuaPlay は [DiPlay](https://github.com/shihabal3amri/DiPlay) と [xcertplay](https://github.com/shilapi/xcertplay) を基に開発された、Android 車載端末向けの有線・無線 Apple CarPlay レシーバーです。2019 年式 Lynk & Co 02 の CS11（Android 4.4.3）向けに、独立した実験版も開発しています。
+HuaPlay は [DiPlay](https://github.com/shihabal3amri/DiPlay) と [xcertplay](https://github.com/shilapi/xcertplay) を基に開発された、Android 車載端末向けの有線・無線 Apple CarPlay レシーバーです。Lynk & Co の CS11 車載端末（Android 4.4）向けに、独立した実験版も開発しています。
 
-通常版は上流プロジェクトの互換性対応を継承しています。CS11 では ADB による実機情報の取得とソフトウェアの対応が進んでいますが、実車での CarPlay 映像、タッチ操作、音声、メーター連携の総合検証は今後の課題です。
+通常版は上流プロジェクトの互換性対応を継承しています。CS11 の開発では 2019 年式 Lynk & Co 02（Android 4.4.3）を参考端末として ADB による実機情報の取得とソフトウェアの対応を進めていますが、実車での CarPlay 映像、タッチ操作、音声、メーター連携の総合検証は今後の課題です。
 
 ## エディション
 
 | | HuaPlay 通常版 | HuaPlay CS11 実験版 |
 | --- | --- | --- |
 | Android | 7.0+（API 24+） | 4.4+（API 19+） |
-| 主な対象 | BYD DiLink などの対応車載端末 | 2019 年式 Lynk & Co 02 CS11 |
+| 主な対象 | BYD DiLink などの対応車載端末 | Lynk & Co CS11 車載端末 |
 | バージョン | 0.2.22（上流版） | 0.9-experimental |
 | Gradle モジュール | `:mobile` | `:cs11`（`-Pcs11` で有効化） |
 | 検証状況 | [上流の互換性記録](docs/COMPATIBILITY.md) | 実車での総合検証待ち |

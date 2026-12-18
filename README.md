@@ -10,7 +10,7 @@
   简体中文 · <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a>
 </p>
 
-HuaPlay 基于 [DiPlay](https://github.com/shihabal3amri/DiPlay) 与 [xcertplay](https://github.com/shilapi/xcertplay) 开发。应用安装在安卓车机上，通过 USB 或无线网络连接 iPhone，无需额外的 CarPlay 转接盒。项目保留普通版的投屏能力，并为老款领克 02 的 CS11 车机开发了独立的 Android 4.4 版本。
+HuaPlay 基于 [DiPlay](https://github.com/shihabal3amri/DiPlay) 与 [xcertplay](https://github.com/shilapi/xcertplay) 开发。应用安装在安卓车机上，通过 USB 或无线网络连接 iPhone，无需额外的 CarPlay 转接盒。项目保留普通版的投屏能力，并为领克 CS11 车机平台开发了独立的 Android 4.4 版本。
 
 **开发状态：** 当前为源码开发与测试阶段。普通版继承 DiPlay 的兼容性成果。CS11 版已完成车机硬件信息采集和多项软件适配，完整的实车 CarPlay 投屏、触控、音频和仪表联动仍待验证。
 
@@ -19,7 +19,7 @@ HuaPlay 基于 [DiPlay](https://github.com/shihabal3amri/DiPlay) 与 [xcertplay]
 | | HuaPlay 普通版 | HuaPlay CS11 实验版 |
 | --- | --- | --- |
 | 目标系统 | Android 7.0+（API 24+） | Android 4.4+（API 19+） |
-| 主要适配对象 | 比亚迪 DiLink 等兼容安卓车机 | 2019 款领克 02 CS11（Android 4.4.3） |
+| 主要适配对象 | 比亚迪 DiLink 等兼容安卓车机 | 领克 CS11 车机（Android 4.4） |
 | 连接方式 | USB、Wi-Fi Direct、车机热点、同一局域网 | USB 直连、同一局域网、车机热点、Wi-Fi Direct |
 | 应用版本 | 0.2.22（继承上游版本号） | 0.9-experimental |
 | 构建模块 | `:mobile` | `:cs11`（需 `-Pcs11`） |
@@ -36,9 +36,9 @@ HuaPlay 基于 [DiPlay](https://github.com/shihabal3amri/DiPlay) 与 [xcertplay]
 - **车辆功能扩展** — 针对特定固件的仪表导航、媒体信息以及可选的车机定位，实际行为取决于车辆接口。
 - **本地诊断** — 查看连接、音频和视频状态，主动导出诊断报告用于排查故障。
 
-## 领克 02 CS11 专项适配
+## 领克 CS11 专项适配
 
-开发机型已通过 ADB 确认为 2019 款领克 02 的 CS11，运行 Android 4.4.3（API 19），采用 ARMv7 架构和 Freescale i.MX6 平台。独立模块复用共享的 CarPlay 协议，并为旧系统实现网络、USB、音视频及车机界面适配。
+当前参考开发车机来自 2019 款领克 02，经 ADB 确认运行 Android 4.4.3（API 19），采用 ARMv7 架构和 Freescale i.MX6 平台。CS11 其他车型和固件的实际兼容性仍需分别验证。独立模块复用共享的 CarPlay 协议，并为旧系统实现网络、USB、音视频及车机界面适配。
 
 | 功能 | 当前进度 |
 | --- | --- |
@@ -53,7 +53,7 @@ HuaPlay 基于 [DiPlay](https://github.com/shihabal3amri/DiPlay) 与 [xcertplay]
 后续将重点验证无线连接和音画稳定性、原车界面接管后的恢复，再逐步探索大灯昼夜联动、原车 360 全景影像与隧道辅助定位。
 
 - [CS11 使用与测试指南](docs/CS11.zh-CN.md)
-- [2019 款领克 02 车机硬件档案](docs/CS11-DEVICE.zh-CN.md)
+- [CS11 参考车机硬件档案](docs/CS11-DEVICE.zh-CN.md)
 - [开发路线图与实车验收清单](docs/CS11-ROADMAP.zh-CN.md)
 - [领克车机技术参考](docs/CS11-LYNK-REFERENCE.zh-CN.md)
 

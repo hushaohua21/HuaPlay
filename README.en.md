@@ -4,16 +4,16 @@
 
 [简体中文](README.md) · English · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-HuaPlay is an open-source Android head-unit receiver for wired and wireless Apple CarPlay, based on [DiPlay](https://github.com/shihabal3amri/DiPlay) and [xcertplay](https://github.com/shilapi/xcertplay). It also includes an independent legacy edition targeting the 2019 Lynk & Co 02 CS11 head unit running Android 4.4.3.
+HuaPlay is an open-source Android head-unit receiver for wired and wireless Apple CarPlay, based on [DiPlay](https://github.com/shihabal3amri/DiPlay) and [xcertplay](https://github.com/shilapi/xcertplay). It also includes an independent legacy edition targeting Lynk & Co CS11 head units running Android 4.4.
 
-The main edition inherits upstream compatibility work. The CS11 edition is experimental. The target head unit has been inspected over ADB, but a complete vehicle CarPlay session, including video, touch, audio and cluster guidance, remains to be validated.
+The main edition inherits upstream compatibility work. The CS11 edition is experimental. A reference CS11 head unit from a 2019 Lynk & Co 02 running Android 4.4.3 has been inspected over ADB, but a complete vehicle CarPlay session, including video, touch, audio and cluster guidance, remains to be validated.
 
 ## Editions
 
 | | HuaPlay | HuaPlay CS11 |
 | --- | --- | --- |
 | Android | 7.0+ (API 24+) | 4.4+ (API 19+) |
-| Target | Compatible Android head units, including BYD DiLink | 2019 Lynk & Co 02 CS11 |
+| Target | Compatible Android head units, including BYD DiLink | Lynk & Co CS11 head units |
 | Version | 0.2.22 (upstream baseline) | 0.9-experimental |
 | Gradle module | `:mobile` | `:cs11` (enable with `-Pcs11`) |
 | Validation | [Upstream compatibility records](docs/COMPATIBILITY.md) | Pending complete vehicle testing |

@@ -4,16 +4,16 @@
 
 [简体中文](README.md) · [English](README.en.md) · 繁體中文 · [日本語](README.ja.md)
 
-HuaPlay 是基於 [DiPlay](https://github.com/shihabal3amri/DiPlay) 與 [xcertplay](https://github.com/shilapi/xcertplay) 開發的開源 Android 車機應用程式，提供有線及無線 Apple CarPlay，並針對 2019 年式領克 02 CS11（Android 4.4.3）開發獨立的實驗版本。
+HuaPlay 是基於 [DiPlay](https://github.com/shihabal3amri/DiPlay) 與 [xcertplay](https://github.com/shilapi/xcertplay) 開發的開源 Android 車機應用程式，提供有線及無線 Apple CarPlay，並針對領克 CS11 車機（Android 4.4）開發獨立的實驗版本。
 
-一般版沿用上游的相容性成果。CS11 已完成車機硬體資訊蒐集及多項軟體適配，完整的實車投影、觸控、音訊與儀表連動仍待驗證。
+一般版沿用上游的相容性成果。CS11 參考開發車機為 2019 年式領克 02（Android 4.4.3），已完成硬體資訊蒐集及多項軟體適配，完整的實車投影、觸控、音訊與儀表連動仍待驗證。
 
 ## 版本選擇
 
 | | HuaPlay 一般版 | HuaPlay CS11 實驗版 |
 | --- | --- | --- |
 | Android 版本 | 7.0+（API 24+） | 4.4+（API 19+） |
-| 主要適配車機 | 比亞迪 DiLink 等相容車機 | 2019 年式領克 02 CS11 |
+| 主要適配車機 | 比亞迪 DiLink 等相容車機 | 領克 CS11 車機 |
 | 版本 | 0.2.22（沿用上游版號） | 0.9-experimental |
 | Gradle 模組 | `:mobile` | `:cs11`（使用 `-Pcs11` 啟用） |
 | 驗證狀態 | [上游相容性紀錄](docs/COMPATIBILITY.md) | 待完整實車驗證 |
