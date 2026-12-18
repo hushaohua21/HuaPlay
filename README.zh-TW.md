@@ -1,75 +1,69 @@
-# DiPlay
+<p align="center"><img src="asset/huaplay/HuaPlay.svg" alt="HuaPlay" width="108" /></p>
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+# HuaPlay
 
-為相容的比亞迪 Android 車機提供有線與無線 CarPlay，採用熟悉的 DiAuto 介面。DiPlay 是獨立應用程式，正式版套件名稱為 `com.shihab.diplay`。
+[简体中文](README.md) · [English](README.en.md) · 繁體中文 · [日本語](README.ja.md)
 
-> 專案以比亞迪汽車為主要支援對象。其他品牌可能可以執行，但不在一般支援範圍內；特定韌體的個別整合不代表整個品牌受到支援。
+HuaPlay 是基於 [DiPlay](https://github.com/shihabal3amri/DiPlay) 與 [xcertplay](https://github.com/shilapi/xcertplay) 開發的開源 Android 車機應用程式，提供有線及無線 Apple CarPlay，並針對 2019 年式領克 02 CS11（Android 4.4.3）開發獨立的實驗版本。
 
-[下載與繁體中文網站](https://shihabal3amri.github.io/DiPlay/zh-Hant/) · [0.2.22 版本](https://github.com/shihabal3amri/DiPlay/releases/tag/v0.2.22) · [回報問題](https://github.com/shihabal3amri/DiPlay/issues/new/choose)
+一般版沿用上游的相容性成果。CS11 已完成車機硬體資訊蒐集及多項軟體適配，完整的實車投影、觸控、音訊與儀表連動仍待驗證。
 
-![DiPlay 主畫面](site/assets/home.png)
+## 版本選擇
 
-## 開始使用
+| | HuaPlay 一般版 | HuaPlay CS11 實驗版 |
+| --- | --- | --- |
+| Android 版本 | 7.0+（API 24+） | 4.4+（API 19+） |
+| 主要適配車機 | 比亞迪 DiLink 等相容車機 | 2019 年式領克 02 CS11 |
+| 版本 | 0.2.22（沿用上游版號） | 0.9-experimental |
+| Gradle 模組 | `:mobile` | `:cs11`（使用 `-Pcs11` 啟用） |
+| 驗證狀態 | [上游相容性紀錄](docs/COMPATIBILITY.md) | 待完整實車驗證 |
 
-請將 DiPlay 安裝在**車機上，而非 iPhone**。車機需要允許安裝 APK，且 Android 版本須為 7.0 以上（API 24+）；Android 7.0–8.1 的有線 CarPlay 已在一台實車上確認，無線連線尚待實車驗證。使用時無須越獄、轉接盒、Mac、帳號或遠端認證伺服器。
+兩版使用不同的應用程式 ID，實際相容性取決於車機韌體、硬體及 iOS 版本。
 
-有線與無線 CarPlay 的核心功能不需要 ADB。部分儀表板、車輛資料、方向盤或停車影片功能需要相容韌體及已授權的網路 ADB，請依各設定的說明操作。
+## 主要功能
 
-1. 停車後安裝 APK，開啟 DiPlay 並授予所需權限。
-2. 無線模式可選車載熱點、Wi-Fi Direct 或現有 Wi-Fi／同一區域網路；有線模式請使用支援資料傳輸的 USB 連接埠與傳輸線。
-3. 在 iPhone 上接受 CarPlay 提示。連線前先關閉其他手機投影應用程式。
+- 有線 USB 與無線 CarPlay，支援符合條件的 Wi-Fi Direct、車機熱點及現有 Wi-Fi／同一區域網路。
+- 解析度、幀率、日夜模式及畫面調整。
+- 音樂、導航提示音、通話、麥克風與相容的方向盤按鍵。
+- 依韌體支援的儀表導航及媒體資訊整合。
+- 本機連線、音訊及視訊診斷，可手動匯出報告。
 
-完整步驟請見[安裝與連線指南](docs/INSTALL.zh-TW.md)。
+CS11 獨立版包含 Android 4.4 的 lwIP USB 直連網路、舊系統音視訊實作、按鍵學習、可選的開機啟動及重新連線、實驗性儀表導航。首次測試可從 1280×720、30 FPS、H.264 開始。
 
-## 切換為繁體中文
+相關簡體中文資料：[CS11 使用與測試指南](docs/CS11.zh-CN.md) · [車機硬體檔案](docs/CS11-DEVICE.zh-CN.md) · [開發路線圖](docs/CS11-ROADMAP.zh-CN.md)。
 
-開啟 **設定 → 語言 → 應用程式語言**，選擇 **繁體中文**，再按 **套用**。也可選擇 **跟隨系統**。
+## 從原始碼建置
 
-Android 13 以上會與 Android 的個別應用程式語言設定同步；Android 7.0–12 由 DiPlay 儲存語言選擇。繁體中文使用臺灣用語；香港、澳門及明確指定 `Hant` 的語言選擇共用這份翻譯，並未提供獨立的地區版本。DiPlay 的語言選擇控制其自身介面，CarPlay 內的應用程式語言則由 iPhone 及各應用程式管理。
+安裝 JDK 25、Android SDK Platform 37、Build-Tools 36.0.0、Platform-Tools 及 NDK 28.2.13676358。CS11 另需 NDK 25.2.9519653。設定 `ANDROID_HOME` 或在本機 `local.properties` 中指定 SDK 路徑。
 
-選用的 **DiPlay Home** 啟動器與 **DiPlay map host** 範例也提供繁體中文，依各自的 Android 系統語言顯示，不共用主要 DiPlay 應用程式的語言偏好。第三方小工具與應用程式名稱由提供者決定。
+```bash
+git clone https://github.com/hushaohua21/HuaPlay.git
+cd HuaPlay
+./gradlew :mobile:assembleDebug
+./gradlew -Pcs11 :cs11:testDebugUnitTest :cs11:assembleDebug
+```
 
-## 主要功能與 0.2.22 更新
-
-- 有線 USB 與無線 CarPlay，使用本機認證。
-- 相容韌體上的比亞迪抬頭顯示器（HUD）與儀表板導航提示。
-- 解析度、影格率、圖示與文字大小調整；依設定說明，在重新連線後套用。
-- 0.2.22 修正 0.2.21 在比亞迪 DiLink 3.0／4.0 等車機上透過車機熱點無線連線時一直停在「正在開啟 CarPlay」的問題，之前填寫的「熱點網路介面（選填）」可以清空；透過 Wi-Fi 播放音樂時恢復 iPhone 的原始速度，不再先快 1.5% 再卡頓。
-- USB 連線時，微信語音、語音備忘錄和聽寫能錄到聲音；插著線重新連線時，有線 CarPlay 第一次就能連上；連線失敗時，CarPlay 畫面和主畫面會說明原因與修改方式。新增韓文與土耳其文。新選項預設關閉：在桌面卡片中保留 CarPlay、導航提示音請求音訊焦點、依通話本身的取樣率通話、DiLink 3.0 全螢幕儀表地圖，以及騰勢 N9 的儀表地圖。
-- 可在 **設定 → 關於 → 在手機上備份或還原** 透過 QR 碼備份設定，更新時可選其他安裝程式。
-- 本機診斷報告匯出，只有在你選擇分享後才會傳送。
-- 實驗性選項預設關閉，請停車後依說明測試。
-
-[英文版本說明](docs/RELEASE-NOTES-0.2.22.md)與[驗證紀錄](docs/VALIDATION.md)記錄完整變更、已知限制及尚待實車測試的項目。自動化測試通過不代表所有車型、iOS、Siri 或通話情境都已驗證。
-
-## 繁體中文文件
-
-| 文件 | 內容 |
+| 版本 | APK 產出路徑 |
 | --- | --- |
-| [安裝與連線](docs/INSTALL.zh-TW.md) | 首次使用、權限、USB、熱點及 Wi-Fi 模式 |
-| [設定與疑難排解](docs/SETTINGS.zh-TW.md) | 設定分類、重新連線、畫面與聲音、診斷回報 |
-| [隱私權與診斷](docs/PRIVACY.zh-TW.md) | 資料儲存、權限、報告分享及更新檢查 |
-| [從原始碼建置](docs/BUILD.zh-TW.md) | Windows／Android Studio、建置環境、APK 路徑及認證素材 |
-| [翻譯維護](docs/LOCALIZATION.zh-TW.md) | 臺灣用語、資源檢查與文件同步方式 |
-| [本次繁體中文驗證紀錄](docs/VALIDATION.zh-TW.md) | 測試、建置結果及完整 CI 的未解失敗 |
+| 一般版 | `mobile/build/outputs/apk/debug/mobile-debug.apk` |
+| CS11 | `cs11/build/outputs/apk/debug/cs11-debug.apk` |
 
-進階車型整合可參考[比亞迪導航](docs/BYD_NAVIGATION.md)、[Wi-Fi Direct 舊版限制](docs/ANDROID9_WIFI_DIRECT.md)及[現有 Wi-Fi 指南](docs/EXISTING_WIFI.md)；這些深入文件目前為英文。
+實際連線 iPhone 需要可用的配件認證。Git 儲存庫不包含配件及 Android 簽署私密金鑰。取得使用授權後，可在本機 `asset/offline-mfi/` 放置 `certificate.p7b` 及 `identity.pk8`。一般版獨立實車測試包使用 `./gradlew :mobile:assembleStandaloneDebug`，CS11 亦可在應用程式內匯入。APK 內的私密金鑰可被擷取，詳細資訊請參閱[建置說明](docs/BUILD.zh-TW.md)及[安全說明](SECURITY.md)。
 
-## 相容性與公開預覽版限制
+## 文件與回報
 
-這是**未經 Apple 認證的公開預覽版**。公開 APK 包含從公開韌體取得的實驗性配件身分，並非為 DiPlay 新核發的 MFi 身分；內含私密金鑰可被擷取。未來 iOS 是否接受、各車機的可靠性及該身分是否適合公開散布，仍有未解問題。
+- [安裝與連線](docs/INSTALL.zh-TW.md)
+- [設定與疑難排解](docs/SETTINGS.zh-TW.md)
+- [隱私權與診斷](docs/PRIVACY.zh-TW.md)
+- [從原始碼建置](docs/BUILD.zh-TW.md)
+- [上游驗證紀錄](docs/VALIDATION.md)
+- [翻譯維護](docs/LOCALIZATION.zh-TW.md)
+- [HuaPlay 問題回報](https://github.com/hushaohua21/HuaPlay/issues)
 
-Wi-Fi Direct 在 Android 7.0–9 使用依賴韌體的舊版路徑，無法驗證實際協商頻率；Android 10 以上可驗證。車機支援連上 5 GHz Wi-Fi，不代表能建立 5 GHz Wi-Fi Direct 群組。遇到卡頓可先使用車載熱點、30 fps、預設圖示大小及較低解析度，保留 HEVC 關閉。
+回報時請提供車型、車機型號、韌體與 Android 版本、iPhone/iOS 版本、連線方式、重現步驟及故障時間。分享診斷報告前請先檢查隱私資訊。
 
-更新時使用相同套件與相符簽章才能保留設定及配對資料；請勿只憑 APK 檔名判斷更新相容性。安裝限制取決於車機韌體。
+## 開源授權與致謝
 
-## 回報問題
+感謝 DiPlay、xcertplay、[DiAuto](https://github.com/shihabal3amri/DiAuto) 及所有相關貢獻者。本專案保留 [GPL-3.0](LICENSE) 授權，DiAuto 衍生介面適用 [AGPL-3.0](docs/licenses/DiAuto-AGPL-3.0.txt)，其他元件授權詳見[第三方聲明](docs/THIRD_PARTY_NOTICES.md)及 [lwIP 授權](cs11/src/main/assets/licenses/lwip.txt)。
 
-重現問題後，開啟 **設定 → 診斷 → 儲存診斷報告**，記錄故障時間並檢查 TXT 內容，再附到[相關問題](https://github.com/shihabal3amri/DiPlay/issues)或[新增問題](https://github.com/shihabal3amri/DiPlay/issues/new/choose)。請提供車型／車機、Android／DiLink／完整韌體版本、iPhone／iOS、連線方式、相關設定與重現步驟。不要公開熱點密碼或認證檔案。詳見[診斷回報步驟](docs/SETTINGS.zh-TW.md#匯出診斷報告與回報問題)。
-
-## 原始碼與授權
-
-專案基於 [xcertplay](https://github.com/shilapi/xcertplay)（GPL-3.0）。主畫面、設定介面及網站改編自 [DiAuto](https://github.com/shihabal3amri/DiAuto)（AGPL-3.0）；相關授權位於 `docs/licenses`。散布修改版本時請保留[第三方聲明與授權](docs/THIRD_PARTY_NOTICES.md)。CarPlay 與其圖示屬於 Apple Inc.；專案不代表 Apple 或比亞迪的認可。
-
-本機建置預設使用 `asset/offline-mfi/` 的認證素材。未提供素材的乾淨建置環境和 CI 不會打包配件身分。Git 與公開原始碼壓縮檔排除認證私密金鑰、Android 簽章金鑰及本機設定；將認證素材打包進 APK 後，接收者仍可擷取。詳見[建置指南](docs/BUILD.zh-TW.md)。
+HuaPlay 為獨立開源實驗專案，未經 Apple CarPlay 認證，與 Apple、領克、吉利或比亞迪無官方關係。CarPlay 及相關商標歸各權利人所有。

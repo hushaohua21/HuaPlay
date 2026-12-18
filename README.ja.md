@@ -1,67 +1,68 @@
-# DiPlay
+<p align="center"><img src="asset/huaplay/HuaPlay.svg" alt="HuaPlay" width="108" /></p>
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+# HuaPlay
 
-**対応する BYD の Android 車載端末向けの CarPlay です。** 有線と無線に対応し、おなじみの DiAuto インターフェースを備えています。独立したアプリです：`com.shihab.diplay`。
+[简体中文](README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · 日本語
 
-> **BYD のサポート範囲：** これらのプロジェクトは BYD の車を対象としています。他のブランドでも動作する場合がありますが、他のブランドはサポート対象外であり、サポートの追加やブランド固有の非互換性を修正する予定はありません。
+HuaPlay は [DiPlay](https://github.com/shihabal3amri/DiPlay) と [xcertplay](https://github.com/shilapi/xcertplay) を基に開発された、Android 車載端末向けの有線・無線 Apple CarPlay レシーバーです。2019 年式 Lynk & Co 02 の CS11（Android 4.4.3）向けに、独立した実験版も開発しています。
 
-[ダウンロードとウェブサイト](https://shihabal3amri.github.io/DiPlay/) · [リリース](https://github.com/shihabal3amri/DiPlay/releases/tag/v0.2.22) · [問題を報告](https://github.com/shihabal3amri/DiPlay/issues/new/choose)
+通常版は上流プロジェクトの互換性対応を継承しています。CS11 では ADB による実機情報の取得とソフトウェアの対応が進んでいますが、実車での CarPlay 映像、タッチ操作、音声、メーター連携の総合検証は今後の課題です。
 
-![DiPlay のホーム画面](site/assets/home.png)
+## エディション
 
-## 0.2.22 — 公開プレビュー
+| | HuaPlay 通常版 | HuaPlay CS11 実験版 |
+| --- | --- | --- |
+| Android | 7.0+（API 24+） | 4.4+（API 19+） |
+| 主な対象 | BYD DiLink などの対応車載端末 | 2019 年式 Lynk & Co 02 CS11 |
+| バージョン | 0.2.22（上流版） | 0.9-experimental |
+| Gradle モジュール | `:mobile` | `:cs11`（`-Pcs11` で有効化） |
+| 検証状況 | [上流の互換性記録](docs/COMPATIBILITY.md) | 実車での総合検証待ち |
 
-iPhone ではなく、**車**にインストールしてください。利用にあたって、脱獄、ドングル、Mac、アカウント、認証サーバーは必要ありません。CarPlay の基本機能には ADB は不要ですが、オプションのダッシュボード、バッテリー、車輪速、停車中の動画の機能には ADB が必要です。車載端末が APK のインストールを許可している必要があります。APK は Android 7.0+（API 24）に対応しています。Android 7.0–8.1 では、有線 CarPlay は 1 台の車で動作が確認されており、無線はまだ実車で確認されていません。無線は Wi-Fi Direct、車の既存のホットスポット、または既存の Wi-Fi／同一 LAN に対応しています。Android 7.0–9 の Wi-Fi Direct は、ファームウェアに依存する旧来の方式を使い、生成されたグループ認証情報を用いますが、要求した周波数は検証されません。[Android 9 の Wi-Fi Direct](docs/ANDROID9_WIFI_DIRECT.md) を参照してください。Android 10+ では、ネゴシエートされたグループの周波数を検証します。
+両エディションのアプリケーション ID は異なります。互換性は車載端末のファームウェア、ハードウェア、iOS のバージョンに依存します。
 
-- ローカル認証による有線 USB と無線の CarPlay。
-- 検証済みのファームウェアでは、矢印、距離、道路名を表示する BYD HUD ナビゲーション。
-- 車載ホットスポットへの対応、オーディオバッファリングの改善、受信診断の保存。
-- アドレスの自動検出、固定チャンネルによる Wi-Fi のフォールバック、成功した設定の記憶。
-- アイコン／テキストのサイズ、解像度、フレームレート。表示の変更を適用すると CarPlay が再接続されます。
-- 診断情報のローカルでのエクスポート。レポートは共有を選んだ場合にのみ送信されます。
-- DiAuto と並行して別アプリとしてインストール可能。投影アプリは一度に 1 つだけ実行してください。
+## 主な機能
 
-これは **Apple 認定製品ではありません**。APK には、公開されているファームウェアから復元された実験的なアクセサリ ID が同梱されており、DiPlay 用に新たに発行された MFi ID ではありません。同梱の秘密鍵は抽出可能です。今後の iOS アップデート後も受け入れられるか、車載端末間での信頼性、そしてその ID が一般配布に適しているかは未解決です。このリリースはコミュニティによるテストを募るものであり、あらゆる環境での互換性を保証するものではありません。
+- USB と無線 CarPlay。対応端末では Wi-Fi Direct、車載ホットスポット、既存の Wi-Fi ネットワークが利用可能。
+- 解像度、フレームレート、昼夜モード、画面設定の調整。
+- メディア音声、ナビ案内、通話、マイク、対応するステアリングスイッチ。
+- ファームウェアが対応するメーターナビゲーションとメディア情報の連携。
+- ローカルでの接続・映像・音声診断とレポートの手動エクスポート。
 
-以前のリリースは開発用の DiLink5.1 の車でテストされました：フロントガラスへのライブ案内と道路名が動作し、車載ホットスポットで CarPlay が起動するようになり、Wi-Fi Direct の性能が大幅に向上しています。オーディオのアンダーラン回復は 0.2.15 で改善されました。残っている音切れについては最新の診断レポートが必要です。0.2.16 のソフトウェア Opus マイクのフォールバックは、BOS Mini A1 車載端末（Android 9）と iOS 27 の iPhone 12 で受け入れられました。フローティングマップのテストビルドは開発用の DiLink 5.1 の車にインストールされ、そのフィードバックが 0.2.9 でのピンチ操作の修正につながりました。以前の車輪速と動画のコントリビューションは、DiLink 5.0 の BYD Tang と iOS 27 の iPhone 15 Pro でテストされました。トンネル内での車輪速による推測航法はまだ検証されていません。より広い車載端末や iOS との互換性は保証されません。HUD のファームウェアの対象範囲とクリーンアップの制限は [BYD ナビゲーション](docs/BYD_NAVIGATION.md) に記載されています。
+CS11 には Android 4.4 向けの lwIP による USB 直接接続、旧 Android 向けの音声・映像処理、キー割り当て、起動時の接続と再接続のオプション、実験的なメーター案内を実装しています。初回のテストは 1280×720、30 FPS、H.264 が目安です。
 
-## 0.2.22 の新機能
+中国語資料：[CS11 利用ガイド](docs/CS11.zh-CN.md) · [実機情報](docs/CS11-DEVICE.zh-CN.md) · [開発ロードマップ](docs/CS11-ROADMAP.zh-CN.md)。
 
-- 0.2.21 では「CarPlayを開いています…」のまま止まっていた BYD DiLink 3.0 および 4.0 の車載端末で、車載ホットスポット経由の無線 CarPlay が再び接続できるようになりました。**ホットスポットのインターフェース（任意）** の回避策は空欄に戻せます。
-- Wi-Fi 経由の音楽が、0.2.21 での早回しや途切れなしに、すべての曲の最初の 1 秒から再び iPhone と同じ速度で再生されるようになりました。
-- USB 経由で、WeChat の音声メッセージ、ボイスメモ、音声入力が無音ではなく声を録音するようになりました。
-- ケーブルを挿し直したあと、有線 CarPlay が最初の試行で接続されるようになり、CarPlay の画面とホーム画面に、接続に失敗した理由と変更すべき点が表示されるようになりました。
-- DiPlay が韓国語とトルコ語に対応しました。
-- デフォルトでオフの新しいオプション：ランチャーカードに CarPlay を表示し続ける、オーディオフォーカスを要求するナビゲーション音声、通話本来のレートでの通話、全画面の DiLink 3.0 メーター地図、Denza N9 でのメーター地図。
+## ソースからのビルド
 
-コントリビューションへのリンクと残っている実機テストについては、[0.2.22 のリリースノート](docs/RELEASE-NOTES-0.2.22.md) と [検証](docs/VALIDATION.md) を参照してください。一般的な途切れ、通話／Siri、デコーダー、モデル固有の報告には、引き続き最新の端末での証拠が必要です。[0.2.21 のノート](docs/RELEASE-NOTES-0.2.21.md) も過去の案内として引き続き参照できます。
+JDK 25、Android SDK Platform 37、Build-Tools 36.0.0、Platform-Tools、NDK 28.2.13676358 が必要です。CS11 ではさらに NDK 25.2.9519653 を使用します。`ANDROID_HOME` またはローカルの `sdk.dir` を設定してください。
 
-問題が続く場合は、**0.2.22** で再現してから、**設定 → 診断 → 診断レポートを保存** を使ってください。Android 10+ では通常 **Downloads/DiPlay** に保存されます。Android 7.0–9 ではストレージへのアクセスを求められ、同じ場所に保存されます。利用できない場合は、確認画面の **レポートを見る** または **共有** を使ってください。そこで外部／プライベートのフォールバック保存先が示されます。`.txt` を確認し、該当する [既存の issue](https://github.com/shihabal3amri/DiPlay/issues) にファイルとして添付するか、[新しく作成](https://github.com/shihabal3amri/DiPlay/issues/new/choose) してください。車両／車載端末のモデル、正確なファームウェアと Android/DiLink、スマートフォン／iOS、接続バックエンド、関連する設定、手順、失敗した時刻を含めてください。レポートは共有を選んだ場合にのみ共有されます。ホットスポットのパスワードは絶対に投稿しないでください。
+```bash
+git clone https://github.com/hushaohua21/HuaPlay.git
+cd HuaPlay
+./gradlew :mobile:assembleDebug
+./gradlew -Pcs11 :cs11:testDebugUnitTest :cs11:assembleDebug
+```
 
-## ドキュメント
+| エディション | APK 出力先 |
+| --- | --- |
+| 通常版 | `mobile/build/outputs/apk/debug/mobile-debug.apk` |
+| CS11 | `cs11/build/outputs/apk/debug/cs11-debug.apk` |
 
-[既存の Wi-Fi／同一 LAN](docs/EXISTING_WIFI.md) では、iPhone と車載端末を
-外部のルーターに接続したままにします。セットアップ、ビルド要件、
-BYD DiLink 4.0 / Android 10 でのクリーンインストールの検証結果についてはガイドを参照してください。
+iPhone への実際の接続には、有効なアクセサリ認証が必要です。Git リポジトリには認証鍵や Android の署名鍵は含まれません。利用権限のある認証ファイル `certificate.p7b` と `identity.pk8` をローカルの `asset/offline-mfi/` に配置できます。通常版の実車テスト用パッケージは `./gradlew :mobile:assembleStandaloneDebug` で構築し、CS11 ではアプリ内からのインポートにも対応します。APK 内の秘密鍵は抽出可能です。[ビルド手順](docs/BUILD.md) と [セキュリティ情報](SECURITY.md) を参照してください。
+
+## ドキュメントと不具合の報告
 
 - [インストールと接続](docs/INSTALL.md)
 - [互換性とトラブルシューティング](docs/COMPATIBILITY.md)
-- [スムーズな無線 CarPlay](docs/SMOOTH_WIRELESS.md)
-- [プライバシーと診断レポート](docs/PRIVACY.md)
-- [ソースからのビルド](docs/BUILD.md) — メインの DiPlay アプリには `mobile` を選択してください。`maphost` はマップのサンプルです。
-- [検証](docs/VALIDATION.md)
-- [リリースノート](CHANGELOG.md)
-- [クレジットとライセンス](docs/THIRD_PARTY_NOTICES.md)
+- [既存の Wi-Fi／同一 LAN](docs/EXISTING_WIFI.md)
+- [プライバシーと診断](docs/PRIVACY.md)
+- [上流の検証記録](docs/VALIDATION.md)
+- [HuaPlay Issues](https://github.com/hushaohua21/HuaPlay/issues)
 
-アプリとウェブサイトは、英語、アラビア語、ロシア語、ウクライナ語、スペイン語、簡体字中国語、繁体字中国語（台湾）、日本語、イタリア語、韓国語、トルコ語に対応しています。アプリはベトナム語、フランス語、ブラジルポルトガル語にも対応しています。繁体字中国語は台湾の言い回しを使います。アプリは香港／マカオおよび明示的な Hant の選択も認識しますが、地域別の翻訳があるとは謳っていません。アプリの言語は設定で選択してください。Android 13+ では、Android のアプリごとの言語設定と同期されます。インストール、設定、トラブルシューティング、プライバシー、ビルド手順については [繁体字中国語ガイド](README.zh-TW.md) を参照してください。
+不具合を報告するときは、車種、車載端末、ファームウェアと Android バージョン、iPhone と iOS バージョン、接続方式、再現手順、発生時刻を記載してください。診断レポートは共有前に個人情報を確認してください。
 
-## ソースとクレジット
+## ライセンスと謝辞
 
-GPL-3.0 の [xcertplay](https://github.com/shilapi/xcertplay) をベースにしています。ホーム／設定の UI とウェブサイトは AGPL-3.0 の [DiAuto](https://github.com/shihabal3amri/DiAuto) を元にしており、そのライセンスは `docs/licenses` に含まれています。改変版を配布する際は、これらの表示を保持してください。CarPlay とそのアイコンは Apple Inc. に帰属します。Apple や BYD との提携や承認を意味するものではありません。
+DiPlay、xcertplay、[DiAuto](https://github.com/shihabal3amri/DiAuto) と貢献者の皆様に感謝します。本プロジェクトは [GPL-3.0](LICENSE) を継承し、DiAuto 派生の UI には [AGPL-3.0](docs/licenses/DiAuto-AGPL-3.0.txt) が適用されます。その他のコンポーネントについては [第三者ライセンス](docs/THIRD_PARTY_NOTICES.md) と [lwIP ライセンス](cs11/src/main/assets/licenses/lwip.txt) を参照してください。
 
-このリポジトリは、クリーンな公開ソースのスナップショットから始まっています。ローカルでの調査、テスターの報告、リリース署名の秘密情報は除外されています。APK に対応する完全なソースはすべてのリリースで提供されます。実験的なランタイム ID のアセットについては、ビルド手順と表示で別途説明しています。
-
-## ローカルでのリリースパッケージング
-
-リリース APK には、意図的に実験的なアクセサリ ID が含まれています。Git リポジトリとソースアーカイブには、アクセサリと Android の署名鍵は一切含まれていません。テストは実行時に合成 ID を生成します。ローカルビルドでは、既定で `asset/offline-mfi/` の認証ファイルを使用します。認証ファイルのないクリーンな環境や CI では ID は含まれません。APK を公開すると同梱の ID が抽出可能になります。ローカルでビルドしても、その ID の機密性は保たれません。
+HuaPlay は独立した実験的なオープンソースプロジェクトであり、Apple CarPlay の認証を受けていません。Apple、Lynk & Co、Geely、BYD との公式な関係はありません。CarPlay および関連商標は各権利者に帰属します。

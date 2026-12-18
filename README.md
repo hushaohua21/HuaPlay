@@ -1,67 +1,118 @@
-# DiPlay
+<p align="center">
+  <img src="asset/huaplay/HuaPlay.svg" alt="HuaPlay" width="108" />
+</p>
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+<h1 align="center">HuaPlay</h1>
 
-**CarPlay for compatible BYD Android head units.** Wired and wireless, with the familiar DiAuto interface. Independent app: `com.shihab.diplay`.
+<p align="center">为安卓车机提供本地有线与无线 Apple CarPlay，探索老款领克车机的原生投屏体验。</p>
 
-> **BYD support scope:** These projects focus on BYD cars. They may work on other brands, but other brands are unsupported and there are no plans to add support or fix brand-specific incompatibilities.
+<p align="center">
+  简体中文 · <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a>
+</p>
 
-[Download & website](https://shihabal3amri.github.io/DiPlay/) · [Release](https://github.com/shihabal3amri/DiPlay/releases/tag/v0.2.22) · [Report a problem](https://github.com/shihabal3amri/DiPlay/issues/new/choose)
+HuaPlay 基于 [DiPlay](https://github.com/shihabal3amri/DiPlay) 与 [xcertplay](https://github.com/shilapi/xcertplay) 开发。应用安装在安卓车机上，通过 USB 或无线网络连接 iPhone，无需额外的 CarPlay 转接盒。项目保留普通版的投屏能力，并为老款领克 02 的 CS11 车机开发了独立的 Android 4.4 版本。
 
-![DiPlay home](site/assets/home.png)
+**开发状态：** 当前为源码开发与测试阶段。普通版继承 DiPlay 的兼容性成果。CS11 版已完成车机硬件信息采集和多项软件适配，完整的实车 CarPlay 投屏、触控、音频和仪表联动仍待验证。
 
-## 0.2.22 — public preview
+## 选择适合你的版本
 
-Install on the **car**, not the iPhone. No jailbreak, dongle, Mac, account or authentication server is required for use. Core CarPlay does not require ADB; optional dashboard, battery, wheel-speed and parked-video features do. Your head unit must permit APK installation. The APK supports Android 7.0+ (API 24); on Android 7.0–8.1, wired CarPlay is confirmed on one car and wireless is not yet confirmed on a vehicle. Wireless supports Wi-Fi Direct, the car’s existing hotspot or Existing Wi-Fi / Same LAN. Android 7.0–9 Wi-Fi Direct uses a firmware-dependent legacy path with generated group credentials and unverified requested frequency; see [Android 9 Wi-Fi Direct](docs/ANDROID9_WIFI_DIRECT.md). Android 10+ verifies its negotiated group frequency.
+| | HuaPlay 普通版 | HuaPlay CS11 实验版 |
+| --- | --- | --- |
+| 目标系统 | Android 7.0+（API 24+） | Android 4.4+（API 19+） |
+| 主要适配对象 | 比亚迪 DiLink 等兼容安卓车机 | 2019 款领克 02 CS11（Android 4.4.3） |
+| 连接方式 | USB、Wi-Fi Direct、车机热点、同一局域网 | USB 直连、同一局域网、车机热点、Wi-Fi Direct |
+| 应用版本 | 0.2.22（继承上游版本号） | 0.9-experimental |
+| 构建模块 | `:mobile` | `:cs11`（需 `-Pcs11`） |
+| 实车状态 | 兼容性参考上游测试记录 | 实验性，待完整实车验收 |
 
-- Wired USB and wireless CarPlay with local authentication.
-- BYD HUD navigation with arrows, distance and street names on verified firmware.
-- Car hotspot support, improved audio buffering and saved receive diagnostics.
-- Automatic address discovery, fixed-channel Wi-Fi fallbacks and successful-configuration memory.
-- Icon/text size, resolution and frame rate; applying a display change reconnects CarPlay.
-- Local diagnostic export. Reports are sent only if you choose to share them.
-- Separate installation alongside DiAuto. Run one projection app at a time.
+两版使用独立应用包名，可分别安装。车机固件、USB Host 能力、视频解码器及 iPhone 系统版本都会影响连接效果。普通版的车型实测记录见[兼容性文档](docs/COMPATIBILITY.md)。
 
-This is **not an Apple-certified product**. The APK bundles an experimental accessory identity recovered from public firmware, not a newly provisioned MFi identity for DiPlay. A bundled private key is extractable. Acceptance after future iOS updates, reliability across head units and suitability of that identity for general distribution are unresolved. This release invites community testing; it is not a guarantee of universal compatibility.
+## 核心功能
 
-Earlier releases were tested on the development DiLink5.1 car: live windshield guidance and street names work, Car hotspot now starts CarPlay, and Wi-Fi Direct performance is substantially improved. Audio underrun recovery is improved in 0.2.15; remaining cutouts need current diagnostic reports. The 0.2.16 software Opus microphone fallback was accepted on a BOS Mini A1 head unit (Android 9) with an iPhone 12 on iOS 27. The floating-map test build was installed on the development DiLink 5.1 car; feedback led to the pinch corrections in 0.2.9. Earlier wheel-speed and video contributions were tested on a BYD Tang with DiLink 5.0 and an iPhone 15 Pro on iOS 27; wheel-speed dead reckoning in tunnels remains unverified. Broader head-unit and iOS compatibility is not guaranteed. The HUD firmware scope and cleanup limits are documented in [BYD navigation](docs/BYD_NAVIGATION.md).
+- **CarPlay 投屏** — 连接 iPhone，使用支持 CarPlay 的地图导航、音乐、电话和 Siri，并通过车机触屏操作。
+- **无线与有线连接** — 根据车机能力选择 USB 或无线网络连接，支持手机选择、连接状态与故障诊断。
+- **画面自定义** — 分辨率、帧率、昼夜模式、安全区域、画面调色及车标自定义。
+- **音频与交互** — 媒体和导航音量、音乐缓冲、麦克风及兼容方向盘按键。
+- **车辆功能扩展** — 针对特定固件的仪表导航、媒体信息以及可选的车机定位，实际行为取决于车辆接口。
+- **本地诊断** — 查看连接、音频和视频状态，主动导出诊断报告用于排查故障。
 
-## What’s new in 0.2.22
+## 领克 02 CS11 专项适配
 
-- Wireless CarPlay over the car hotspot connects again on BYD DiLink 3.0 and 4.0 head units where 0.2.21 stayed on "Opening CarPlay"; the **Hotspot interface (optional)** workaround can be cleared.
-- Music plays at the iPhone's speed over Wi-Fi again, from the first second of every song, without the 0.2.21 speed-up and stutter.
-- Over USB, WeChat voice messages, Voice Memos and dictation record your voice instead of silence.
-- Wired CarPlay connects on the first attempt after a replug, and the CarPlay screen and Home say why a connection failed and what to change.
-- DiPlay is available in Korean and Turkish.
-- New options, off by default: keep CarPlay in the launcher card, navigation prompts that ask for audio focus, calls at the call's own rate, a full-screen DiLink 3.0 dashboard map and the dashboard map on the Denza N9.
+开发机型已通过 ADB 确认为 2019 款领克 02 的 CS11，运行 Android 4.4.3（API 19），采用 ARMv7 架构和 Freescale i.MX6 平台。独立模块复用共享的 CarPlay 协议，并为旧系统实现网络、USB、音视频及车机界面适配。
 
-See [0.2.22 release notes](docs/RELEASE-NOTES-0.2.22.md) and [validation](docs/VALIDATION.md) for contribution links and remaining physical tests. General stutter, calls/Siri, decoder and model-specific reports still need current-device evidence. [0.2.21 notes](docs/RELEASE-NOTES-0.2.21.md) remain available as historical guidance.
+| 功能 | 当前进度 |
+| --- | --- |
+| 无线连接 | 已实现系统蓝牙、同一局域网、手动热点及实验性自动热点路径，待实车连接验证 |
+| USB 连接 | Android 4.4 使用应用内 lwIP 网络栈处理 IPv6 和实验性 USB 直连，已观察到 iPhone USB 枚举，完整会话待验证 |
+| 中控投屏 | 默认 1280×720、30 FPS、H.264，可调整画质，支持解码恢复与视频诊断 |
+| 音频与电话 | 支持 PCM/Opus 语音、音量调整、麦克风及按键自检，真实通话与回声待测试 |
+| 方控与 Siri | 支持标准键码、扫描码学习及语音键绑定，原厂私有方控协议待验证 |
+| 仪表与定位 | 实验性转向提示、路名、距离、音乐信息及 Android 定位转发，需逐项核对原车显示 |
+| 自动连接 | 可选开机打开、前台连接和断线恢复，需验证车机冷启动及休眠行为 |
 
-If a problem remains, reproduce it on **0.2.22**, then use **Settings → Diagnostics → Save diagnostic report**. Android 10+ normally saves to **Downloads/DiPlay**; Android 7.0–9 asks for storage access and saves there too. If unavailable, use **View report** or **Share** from the confirmation, which identifies external/private fallback storage. Review the `.txt` and attach it as a file to a matching [existing issue](https://github.com/shihabal3amri/DiPlay/issues), or [create one](https://github.com/shihabal3amri/DiPlay/issues/new/choose). Include vehicle/head-unit model, exact firmware and Android/DiLink, phone/iOS, connection backend, relevant settings, steps and failure time. Reports are shared only when you choose; never post your hotspot password.
+后续将重点验证无线连接和音画稳定性、原车界面接管后的恢复，再逐步探索大灯昼夜联动、原车 360 全景影像与隧道辅助定位。
 
-## Documentation
+- [CS11 使用与测试指南](docs/CS11.zh-CN.md)
+- [2019 款领克 02 车机硬件档案](docs/CS11-DEVICE.zh-CN.md)
+- [开发路线图与实车验收清单](docs/CS11-ROADMAP.zh-CN.md)
+- [领克车机技术参考](docs/CS11-LYNK-REFERENCE.zh-CN.md)
 
-[Existing Wi-Fi / Same LAN](docs/EXISTING_WIFI.md) keeps the iPhone and head unit
-on an external router. See the guide for setup, build requirements and the
-BYD DiLink 4.0 / Android 10 clean-install validation result.
+## 从源码构建
 
-- [Install and connect](docs/INSTALL.md)
-- [Compatibility and troubleshooting](docs/COMPATIBILITY.md)
-- [Smooth wireless CarPlay](docs/SMOOTH_WIRELESS.md)
-- [Privacy and diagnostic reports](docs/PRIVACY.md)
-- [Build from source](docs/BUILD.md) — select `mobile` for the main DiPlay app; `maphost` is a map sample.
-- [Validation](docs/VALIDATION.md)
-- [Release notes](CHANGELOG.md)
-- [Credits and licenses](docs/THIRD_PARTY_NOTICES.md)
+准备 JDK 25、Android SDK Platform 37、Build-Tools 36.0.0 和 Android SDK Platform-Tools。普通版需要 NDK `28.2.13676358`，CS11 版额外需要 NDK `25.2.9519653`。配置 `ANDROID_HOME`，或在本地 `local.properties` 中设置 SDK 路径。
 
-The app and the website include English, Arabic, Russian, Ukrainian, Spanish, Simplified Chinese, Traditional Chinese (Taiwan), Japanese, Italian, Korean and Turkish; the app is also available in Vietnamese, French and Brazilian Portuguese. Traditional Chinese uses Taiwan wording; the app also recognizes Hong Kong/Macao and explicit Hant selections without claiming separate regional translations. Choose the app language in Settings; on Android 13+, it stays synchronized with Android’s per-app language setting. See the [Traditional Chinese guide](README.zh-TW.md) for installation, settings, troubleshooting, privacy and build instructions.
+```bash
+git clone https://github.com/hushaohua21/HuaPlay.git
+cd HuaPlay
 
-## Source and credits
+# 普通版
+./gradlew :mobile:assembleDebug
 
-Based on [xcertplay](https://github.com/shilapi/xcertplay), GPL-3.0. The home/settings UI and website adapt [DiAuto](https://github.com/shihabal3amri/DiAuto), AGPL-3.0; that license is included in `docs/licenses`. Preserve those notices when distributing modifications. CarPlay and its icon belong to Apple Inc.; no Apple or BYD affiliation or endorsement is implied.
+# CS11 实验版（包含单元测试）
+./gradlew -Pcs11 :cs11:testDebugUnitTest :cs11:assembleDebug
+```
 
-This repository starts with a clean public source snapshot. Local research, tester reports and release-signing secrets are excluded. The complete source corresponding to the APK is provided with every release; experimental runtime identity assets are described separately in the build instructions and notices.
+| 版本 | APK 输出路径 |
+| --- | --- |
+| 普通版 | `mobile/build/outputs/apk/debug/mobile-debug.apk` |
+| CS11 实验版 | `cs11/build/outputs/apk/debug/cs11-debug.apk` |
 
-## Local release packaging
+Windows 下可使用 `gradlew.bat`。CS11 版首次构建会下载并校验 lwIP 2.2.1 源码。
 
-The release APK intentionally contains the experimental accessory identity. The Git repository and source archive exclude all accessory and Android signing keys; tests generate synthetic identities at runtime. Local builds use `asset/offline-mfi/` when present. Clean checkouts and CI builds without local assets omit the identity. Publishing the APK makes its bundled identity extractable; building locally does not preserve that identity's confidentiality.
+### 本地配件认证
+
+实际连接 iPhone 需要可用的配件认证。源码仓库不包含配件密钥或 Android 签名密钥。若拥有相应凭据的使用授权，可在本地放置以下文件：
+
+```text
+asset/offline-mfi/
+├── certificate.p7b
+└── identity.pk8
+```
+
+普通版独立实车测试包使用 `./gradlew :mobile:assembleStandaloneDebug`。CS11 也支持应用内导入本地认证。没有认证文件的源码构建仍可用于界面和相关自检。包含认证文件的 APK 可以被提取私钥，应谨慎保管及使用。详见[构建文档](docs/BUILD.md)和[安全说明](SECURITY.md)。
+
+## 首次使用与问题反馈
+
+1. 将相应 APK 安装到允许安装应用的车机，停车后打开 HuaPlay。开启 iPhone 的 Siri 和 CarPlay。
+2. 无线方式先在车机系统中配对 iPhone，按选择的方式准备网络。USB 方式使用支持数据传输的线缆和车机 USB 数据口，并确认授权及信任提示。
+3. CS11 用户可先在首页进行音频、按键、网络与 USB 检测，默认使用 1280×720、30 FPS 开始测试。具体步骤见 [CS11 指南](docs/CS11.zh-CN.md)。
+4. 遇到故障，在应用中查看并导出诊断报告，检查隐私信息后提交到 [GitHub Issues](https://github.com/hushaohua21/HuaPlay/issues)。请注明车型、车机型号、Android/固件版本、iPhone/iOS、连接方式、复现步骤及故障时间。
+
+更多参考：[普通版安装与连接](docs/INSTALL.md) · [同一局域网](docs/EXISTING_WIFI.md) · [隐私与诊断](docs/PRIVACY.md) · [上游验证记录](docs/VALIDATION.md) · [历史版本变更](CHANGELOG.md)
+
+## 项目结构
+
+| 模块 | 用途 |
+| --- | --- |
+| `mobile` | 普通版车机应用 |
+| `cs11` | Android 4.4 旧车机独立应用与原生 USB 网络实现 |
+| `common` | 普通版界面、设置与会话服务 |
+| `shared` | 共用 CarPlay 协议、音视频、网络和传输组件 |
+| `automotive` / `samples` | 继承的 Android Automotive 应用及示例 |
+| `asset/huaplay` | HuaPlay 标识与应用图标资源 |
+
+## 开源许可与致谢
+
+感谢 [DiPlay](https://github.com/shihabal3amri/DiPlay)、[xcertplay](https://github.com/shilapi/xcertplay)、[DiAuto](https://github.com/shihabal3amri/DiAuto) 及相关贡献者为本项目提供协议实现、界面与兼容性基础。项目保留 [GPL-3.0](LICENSE) 许可证，DiAuto 衍生界面适用 [AGPL-3.0](docs/licenses/DiAuto-AGPL-3.0.txt)，其他第三方组件许可见[第三方声明](docs/THIRD_PARTY_NOTICES.md)及 [lwIP 许可](cs11/src/main/assets/licenses/lwip.txt)。
+
+HuaPlay 是独立开源实验项目，未经 Apple CarPlay 认证，与 Apple、领克、吉利或比亚迪无官方关系。CarPlay 及相关商标归其权利人所有。
